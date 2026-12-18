@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ôn Tiếng Anh Tu Tiên</title>
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#hub" data-nav="hub">
+        <span class="brand-seal" aria-hidden="true">仙</span>
+        <span class="brand-text">
+          <strong>Ôn Tiếng Anh Tu Tiên</strong>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <a href="#hub" data-nav="hub" class="nav-link">Hub</a>
+        <a href="#original" data-nav="original" class="nav-link">Luyện đề gốc</a>
+        <a href="#variants" data-nav="variants" class="nav-link">Luyện dạng mới</a>
+        <a href="#tricks" data-nav="tricks" class="nav-link">Trick &amp; Tips</a>
+        <a href="#formulas" data-nav="formulas" class="nav-link">Cẩm nang</a>
+      </nav>
+
+      <div class="topbar-controls">
+        <select id="global-theme-toggle" class="tts-speed-select" title="Chọn 1 trong 10 giao diện" aria-label="Chọn phong cách giao diện">
+          <optgroup label="Liquid Glass (Ưu tiên)">
+            <option value="liquid-dark">1. Liquid Glass Tối (AI Hub)</option>
+            <option value="liquid-jade">2. Liquid Glass Tiên Giới</option>
+            <option value="liquid-frost">3. Liquid Glass Băng Thanh</option>
+            <option value="liquid-sakura">4. Liquid Glass Đào Hoa</option>
+            <option value="liquid-gold">5. Liquid Glass Huyền Kim</option>
+          </optgroup>
+          <optgroup label="Phong cách khác">
+            <option value="xianxia">6. Tu Tiên Thanh Ngọc</option>
+            <option value="light">7. Giấy Cổ Thanh Nhã</option>
+            <option value="dark">8. Học Đêm Dịu Mắt</option>
+            <option value="matcha">9. Trà Đạo Matcha</option>
+            <option value="cyber-mono">10. Tối Giản Mực Trắng</option>
+          </optgroup>
+        </select>
+        <label class="sound-toggle" for="global-sound-switch">
+          <span class="sound-label">Âm thanh</span>
+          <input id="global-sound-switch" type="checkbox" role="switch" switch aria-label="Bật hoặc tắt âm thanh hiệu ứng">
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <input type="file" id="backup-import-input" accept=".json,application/json" hidden>
+
+  <main id="app-root" class="container" aria-live="polite">
+    <section class="card loading-card">
+      <p>Đang tải ngân hàng đề và tiến độ tu luyện...</p>
+    </section>
+  </main>
+
+  <dialog id="ascension-dialog" class="ink-dialog" aria-labelledby="ascension-title">
+    <div class="dialog-body">
+      <div class="ascension-seal" aria-hidden="true">昇</div>
+      <h2 id="ascension-title">Chúc mừng Đã Tấn Thăng!</h2>
+      <p class="muted" id="ascension-subtitle">Toàn bộ câu gốc đủ điều kiện đã đạt Cấp 10 — Đại La Kim Tiên (Linh Khí 100%).</p>
+      <div class="stat-row" id="ascension-summary-stats" style="margin:1rem 0;"></div>
+      <div class="actions-row" style="justify-content:center;">
+        <button type="button" class="btn btn-primary" id="btn-stay-immortal">Ở Lại Tiên Giới</button>
+        <button type="button" class="btn btn-seal" id="btn-ascension-reincarnate">Luân Hồi Trùng Sinh</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="reincarnate-dialog" class="ink-dialog" aria-labelledby="reincarnate-title">
+    <div class="dialog-body">
+      <div class="reincarnate-seal" aria-hidden="true">輪</div>
+      <h2 id="reincarnate-title">Xác nhận Luân Hồi Trùng Sinh?</h2>
+      <p>Hành động này sẽ đưa <strong>cảnh giới và trạng thái khóa của toàn bộ câu gốc về Cấp 0</strong>, bắt đầu một chu kỳ mới và gỡ huy hiệu Đã Tấn Thăng khỏi chu kỳ hiện tại.</p>
+      <p class="muted">Lịch sử đúng/sai, tổng thời gian học và toàn bộ kết quả Luyện dạng mới vẫn được giữ nguyên để xem trong Hub.</p>
+      <div class="actions-row" style="justify-content:flex-end; margin-top:1rem;">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-reincarnate">Hủy bỏ</button>
+        <button type="button" class="btn btn-seal" id="btn-confirm-reincarnate">Xác nhận Luân Hồi</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="formula-dialog" class="ink-dialog formula-dialog" aria-labelledby="formula-dialog-title">
+    <div class="dialog-body">
+      <div class="toolbar" style="margin-bottom:0.75rem;">
+        <h2 id="formula-dialog-title" style="margin:0; font-size:1.15rem;">Tra nhanh Công thức &amp; Cấu trúc</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-formula-dialog">Đóng</button>
+      </div>
+      <div id="formula-dialog-tabs" class="mode-tabs" style="margin-bottom:0.75rem;"></div>
+      <div id="formula-dialog-content" class="formula-dialog-scroll"></div>
+    </div>
+  </dialog>
+
+  <dialog id="gongfa-drill-dialog" class="ink-dialog gongfa-dialog" aria-labelledby="gongfa-drill-title">
+    <div class="dialog-body" id="gongfa-drill-body"></div>
+  </dialog>
+
+  <dialog id="minitest-dialog" class="ink-dialog gongfa-dialog" aria-labelledby="minitest-title">
+    <div class="dialog-body" id="minitest-body"></div>
+  </dialog>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
