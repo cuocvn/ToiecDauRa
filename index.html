@@ -1,12 +1,41 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="christmas-dark" data-scheme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ôn Tiếng Anh Tu Tiên</title>
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const raw = localStorage.getItem("tutien_eng_v1_state");
+      const parsed = raw ? JSON.parse(raw) : null;
+      const theme = parsed?.settings?.theme || "christmas-dark";
+      const darkSet = new Set(["christmas-dark", "dark", "liquid-dark", "liquid-gold"]);
+      const scheme = darkSet.has(theme) ? "dark" : "light";
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset.scheme = scheme;
+      if (parsed?.settings?.focusMode) document.documentElement.dataset.focus = "true";
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) meta.content = scheme;
+    } catch {}
+  </script>
+  <title>Ôn Tiếng Anh Tu Tiên — Winter Study Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./src/styles.css">
+  <link rel="stylesheet" href="./src/christmas-theme.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
+  <canvas id="christmas-snow-canvas" aria-hidden="true"></canvas>
+
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#hub" data-nav="hub">
@@ -25,37 +54,176 @@
       </nav>
 
       <div class="topbar-controls">
-        <select id="global-theme-toggle" class="tts-speed-select" title="Chọn 1 trong 10 giao diện" aria-label="Chọn phong cách giao diện">
-          <optgroup label="Liquid Glass (Ưu tiên)">
-            <option value="liquid-dark">1. Liquid Glass Tối (AI Hub)</option>
-            <option value="liquid-jade">2. Liquid Glass Tiên Giới</option>
-            <option value="liquid-frost">3. Liquid Glass Băng Thanh</option>
-            <option value="liquid-sakura">4. Liquid Glass Đào Hoa</option>
-            <option value="liquid-gold">5. Liquid Glass Huyền Kim</option>
+        <select id="global-theme-toggle" class="tts-speed-select" title="Chọn giao diện" aria-label="Chọn phong cách giao diện">
+          <optgroup label="Cozy Christmas 3D">
+            <option value="christmas-dark">Noel Đêm Ấm (Dark)</option>
+            <option value="christmas-light">Noel Sáng Tuyết (Light)</option>
           </optgroup>
-          <optgroup label="Phong cách khác">
-            <option value="xianxia">6. Tu Tiên Thanh Ngọc</option>
-            <option value="light">7. Giấy Cổ Thanh Nhã</option>
-            <option value="dark">8. Học Đêm Dịu Mắt</option>
-            <option value="matcha">9. Trà Đạo Matcha</option>
-            <option value="cyber-mono">10. Tối Giản Mực Trắng</option>
+          <optgroup label="Liquid Glass">
+            <option value="liquid-dark">Liquid Glass Tối (AI Hub)</option>
+            <option value="liquid-jade">Liquid Glass Tiên Giới</option>
+            <option value="liquid-frost">Liquid Glass Băng Thanh</option>
+            <option value="liquid-sakura">Liquid Glass Đào Hoa</option>
+            <option value="liquid-gold">Liquid Glass Huyền Kim</option>
+          </optgroup>
+          <optgroup label="Classic &amp; Khác">
+            <option value="xianxia">Tu Tiên Thanh Ngọc</option>
+            <option value="light">Giấy Cổ Thanh Nhã</option>
+            <option value="dark">Học Đêm Dịu Mắt</option>
+            <option value="matcha">Trà Đạo Matcha</option>
+            <option value="cyber-mono">Tối Giản Mực Trắng</option>
           </optgroup>
         </select>
+
+        <button type="button" class="topbar-icon-btn" id="btn-quick-scheme" title="Chuyển nhanh Sáng / Tối" aria-label="Chuyển nhanh chế độ Sáng hoặc Tối">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+
+        <button type="button" class="topbar-icon-btn" id="btn-quick-focus" title="Chế độ Tập trung (giảm hiệu ứng)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span class="btn-label-hide-sm">Tập trung</span>
+        </button>
+
+        <button type="button" class="topbar-icon-btn" id="btn-open-cozy-settings" title="Tùy chỉnh Không gian Noel &amp; Linh vật 3D" aria-label="Mở cài đặt không gian Noel và linh vật 3D">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/>
+          </svg>
+          <span class="btn-label-hide-sm">Không gian</span>
+        </button>
+
         <label class="sound-toggle" for="global-sound-switch">
-          <span class="sound-label">Âm thanh</span>
+          <span class="sound-label">SFX</span>
           <input id="global-sound-switch" type="checkbox" role="switch" switch aria-label="Bật hoặc tắt âm thanh hiệu ứng">
         </label>
       </div>
     </div>
   </header>
 
+  <div class="fairy-garland" aria-hidden="true">
+    <svg viewBox="0 0 1440 24" preserveAspectRatio="none">
+      <path d="M0,2 Q120,18 240,3 T480,3 T720,3 T960,3 T1200,3 T1440,2" fill="none" stroke="rgba(242,190,99,0.28)" stroke-width="1.2"/>
+      <circle class="fairy-bulb" cx="120" cy="10" r="3" fill="#F5C469"/>
+      <circle class="fairy-bulb" cx="240" cy="4" r="2.6" fill="#E05260"/>
+      <circle class="fairy-bulb" cx="360" cy="10" r="3" fill="#8AD4F8"/>
+      <circle class="fairy-bulb" cx="480" cy="4" r="2.6" fill="#F5C469"/>
+      <circle class="fairy-bulb" cx="600" cy="10" r="3" fill="#5EEAD4"/>
+      <circle class="fairy-bulb" cx="720" cy="4" r="2.6" fill="#F5C469"/>
+      <circle class="fairy-bulb" cx="840" cy="10" r="3" fill="#E05260"/>
+      <circle class="fairy-bulb" cx="960" cy="4" r="2.6" fill="#8AD4F8"/>
+      <circle class="fairy-bulb" cx="1080" cy="10" r="3" fill="#F5C469"/>
+      <circle class="fairy-bulb" cx="1200" cy="4" r="2.6" fill="#5EEAD4"/>
+      <circle class="fairy-bulb" cx="1320" cy="10" r="3" fill="#F5C469"/>
+    </svg>
+  </div>
+
   <input type="file" id="backup-import-input" accept=".json,application/json" hidden>
+  <div id="gamification-toast-layer" aria-live="polite"></div>
 
   <main id="app-root" class="container" aria-live="polite">
     <section class="card loading-card">
-      <p>Đang tải ngân hàng đề và tiến độ tu luyện...</p>
+      <p>Đang chuẩn bị phòng học mùa đông và ngân hàng đề...</p>
     </section>
   </main>
+
+  <!-- Floating 3D Mascot Companion Dock (used on Practice, Variants, Tricks, Formulas screens) -->
+  <aside id="mascot-floating-dock" class="is-hidden" aria-label="Linh vật đồng hành 3D">
+    <div class="mascot-bubble" id="dock-mascot-bubble" role="status" aria-live="polite"></div>
+    <div class="dock-actions">
+      <button type="button" class="dock-mini-btn" id="dock-btn-switch" title="Đổi linh vật (Cả hai / Zhongli / Wakamo)" aria-label="Đổi linh vật">⇄</button>
+      <button type="button" class="dock-mini-btn" id="dock-btn-pause" title="Tạm dừng / Tiếp tục chuyển động" aria-label="Tạm dừng chuyển động">⏸</button>
+      <button type="button" class="dock-mini-btn" id="dock-btn-minimize" title="Thu nhỏ linh vật" aria-label="Thu nhỏ linh vật">–</button>
+      <button type="button" class="dock-mini-btn" id="dock-btn-hide" title="Ẩn linh vật" aria-label="Ẩn linh vật">×</button>
+    </div>
+    <div class="dock-canvas-wrap" id="mascot-dock-canvas-wrap"></div>
+    <span class="dock-mini-label" id="dock-mini-restore">
+      <span>Zhongli &amp; Wakamo</span>
+    </span>
+  </aside>
+
+  <!-- Cozy Christmas & Mascot Settings Dialog -->
+  <dialog id="cozy-settings-dialog" class="cozy-settings-dialog" aria-labelledby="cozy-settings-title">
+    <div class="cozy-settings-body">
+      <div class="cozy-settings-header">
+        <h2 id="cozy-settings-title">Tùy chỉnh Phòng học &amp; Linh vật 3D</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-cozy-settings">Đóng</button>
+      </div>
+
+      <div class="setting-toggle-row">
+        <div>
+          <strong>Chế độ Tập trung (Focus Mode)</strong>
+          <div class="muted" style="font-size:0.8rem;">Tắt tuyết &amp; đèn nền, thu nhỏ linh vật để tập trung tối đa khi làm bài</div>
+        </div>
+        <input id="setting-focus-switch" type="checkbox" role="switch" switch aria-label="Bật hoặc tắt chế độ tập trung">
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-group-label">Cường độ tuyết rơi</span>
+        <div class="segmented-row" data-setting-group="snowIntensity">
+          <button type="button" class="seg-btn" data-val="off">Tắt</button>
+          <button type="button" class="seg-btn" data-val="gentle">Nhẹ</button>
+          <button type="button" class="seg-btn" data-val="normal">Vừa</button>
+          <button type="button" class="seg-btn" data-val="blizzard">Dày</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-group-label">Linh vật 3D đồng hành</span>
+        <div class="segmented-row" data-setting-group="mascotMode">
+          <button type="button" class="seg-btn" data-val="both">Cả hai</button>
+          <button type="button" class="seg-btn" data-val="zhongli">Zhongli</button>
+          <button type="button" class="seg-btn" data-val="wakamo">Wakamo</button>
+          <button type="button" class="seg-btn" data-val="hidden">Ẩn</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-group-label">Phụ kiện mùa Giáng sinh (3D)</span>
+        <div class="segmented-row" data-setting-group="mascotAccessory">
+          <button type="button" class="seg-btn" data-val="santa">Mũ Noel</button>
+          <button type="button" class="seg-btn" data-val="cocoa">Cacao nóng</button>
+          <button type="button" class="seg-btn" data-val="gift">Hộp quà</button>
+          <button type="button" class="seg-btn" data-val="none">Gốc</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-group-label">Âm thanh môi trường mùa đông (mặc định tắt)</span>
+        <div class="segmented-row" data-setting-group="ambientAudio">
+          <button type="button" class="seg-btn" data-val="off">Tắt</button>
+          <button type="button" class="seg-btn" data-val="fireplace">Lò sưởi</button>
+          <button type="button" class="seg-btn" data-val="winter-wind">Gió tuyết</button>
+          <button type="button" class="seg-btn" data-val="musicbox">Hộp nhạc</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-group-label">Chất lượng đồ họa 3D</span>
+        <div class="segmented-row" data-setting-group="graphicsQuality">
+          <button type="button" class="seg-btn" data-val="auto">Tự động</button>
+          <button type="button" class="seg-btn" data-val="high">Cao</button>
+          <button type="button" class="seg-btn" data-val="medium">Vừa</button>
+          <button type="button" class="seg-btn" data-val="low">Nhẹ</button>
+        </div>
+      </div>
+
+      <div class="setting-toggle-row">
+        <div>
+          <strong>Tạm dừng chuyển động 3D</strong>
+          <div class="muted" style="font-size:0.8rem;">Đóng băng tư thế linh vật để tiết kiệm pin / GPU</div>
+        </div>
+        <input id="setting-mascot-pause-switch" type="checkbox" role="switch" switch aria-label="Tạm dừng chuyển động linh vật 3D">
+      </div>
+
+      <div class="setting-toggle-row" id="cozy-perf-readout" style="font-size:0.8rem;">
+        <span class="muted">Hiệu năng 3D thực tế:</span>
+        <strong id="cozy-perf-text">Đang đo...</strong>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="ascension-dialog" class="ink-dialog" aria-labelledby="ascension-title">
     <div class="dialog-body">

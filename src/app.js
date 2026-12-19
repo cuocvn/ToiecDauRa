@@ -24,11 +24,18 @@ import {
   prepareDisplayOptions,
   gradeOption
 } from "./practice-engine.js";
+import {
+  createCozyExperience,
+  computeUnlockedDecor,
+  getTimeOfDayGreeting,
+  DARK_THEME_SET
+} from "./cozy-experience.js";
 
 const store = createStore();
 const gongfa = createGongfaStore();
 const router = createRouter();
 const sound = createSoundManager(store);
+let cozy = null;
 
 const appRoot = document.getElementById("app-root");
 const soundSwitch = document.getElementById("global-sound-switch");
@@ -171,15 +178,16 @@ function stopSpeech() {
 const themeToggleBtn = document.getElementById("global-theme-toggle");
 const backupImportInput = document.getElementById("backup-import-input");
 
-const DARK_THEMES = new Set(["dark", "liquid-dark", "liquid-gold"]);
+const DARK_THEMES = DARK_THEME_SET;
 
 function applyTheme(theme) {
-  const safe = VALID_THEMES.includes(theme) ? theme : "light";
+  const safe = VALID_THEMES.includes(theme) ? theme : "christmas-dark";
   document.documentElement.dataset.theme = safe;
   document.documentElement.dataset.scheme = DARK_THEMES.has(safe) ? "dark" : "light";
   if (themeToggleBtn) {
     themeToggleBtn.value = safe;
   }
+  cozy?.syncAll();
 }
 
 function exportAllProgressBackup() {
@@ -1590,31 +1598,71 @@ function renderHub() {
       </div>
     `;
 
-  appRoot.innerHTML = `
-    <section class="card today-plan-card" id="hub-today-plan">
-      <div class="toolbar" style="gap:0.75rem;">
-        <div>
-          <div class="filter-group" style="margin-bottom:0.3rem; gap:0.45rem;">
-            <span class="badge badge-jade">Lộ trình hôm nay</span>
-            <span class="streak-pill" id="hub-daily-streak">Chuỗi ${daily.streak} ngày</span>
-            <span class="muted" style="font-size:0.84rem;">Hôm nay: <strong>${daily.todayCount}</strong> câu</span>
-          </div>
-          <h2 style="margin:0.15rem 0 0.2rem; font-size:1.15rem;">${escapeHtml(todayAction.title)}</h2>
-          <p class="muted" style="margin:0; font-size:0.88rem;">${escapeHtml(todayAction.desc)}</p>
-        </div>
-        <button type="button" class="btn btn-primary" id="btn-today-primary-action" data-today-action="${escapeHtml(todayAction.actionType)}">
-          ${escapeHtml(todayAction.btnLabel)}
-        </button>
-      </div>
+  const dailyGoalTarget = 20;
+  const dailyGoalPct = Math.min(100, Math.round((daily.todayCount / dailyGoalTarget) * 100));
+  const greetingText = getTimeOfDayGreeting();
+  const decorItems = computeUnlockedDecor(store);
+  const uiSettings = store.getUiSettings();
+  const accLabels = { santa: "Mũ Noel", cocoa: "Cacao nóng", gift: "Hộp quà", none: "Gốc" };
+  const mascotLabels = { both: "Zhongli & Wakamo", zhongli: "Zhongli", wakamo: "Wakamo", hidden: "Đang ẩn" };
 
-      <div class="hub-secondary-bar" aria-label="Các chế độ luyện tập khác">
-        <span class="muted" style="font-size:0.83rem; font-weight:600;">Chế độ khác:</span>
-        <div class="actions-row" style="gap:0.45rem;">
-          <a class="btn btn-secondary btn-sm" href="#original" id="hub-enter-original">Luyện đề gốc (${eligibleOriginals.length})</a>
-          <a class="btn btn-secondary btn-sm" href="#variants" id="hub-enter-variants">Luyện dạng mới (${verifiedVariants.length})</a>
+  appRoot.innerHTML = `
+    <section class="card winter-study-hero" id="hub-today-plan" aria-label="Phòng học mùa đông">
+      <div class="winter-hero-left">
+        <div>
+          <div class="winter-greeting-row">
+            <span class="streak-pill" id="hub-daily-streak">Chuỗi ${daily.streak} ngày</span>
+            <span class="badge badge-jade">${escapeHtml(greetingText)}</span>
+            <span class="badge">Chu kỳ #${state.cycleId}</span>
+          </div>
+          <h1 class="winter-greeting-title">${escapeHtml(todayAction.title)}</h1>
+          <p class="winter-greeting-sub">${escapeHtml(todayAction.desc)}</p>
+        </div>
+
+        <div class="daily-goal-strip">
+          <div class="daily-goal-head">
+            <span><strong>Mục tiêu hôm nay</strong> · ${daily.todayCount} / ${dailyGoalTarget} câu</span>
+            <span class="muted">${dailyGoalPct >= 100 ? "Hoàn thành!" : `${dailyGoalPct}%`}</span>
+          </div>
+          <div class="daily-goal-bar" aria-hidden="true">
+            <div class="daily-goal-fill" style="width:${dailyGoalPct}%"></div>
+          </div>
+        </div>
+
+        <div class="winter-cta-row">
+          <button type="button" class="btn btn-primary btn-hero-study" id="btn-today-primary-action" data-today-action="${escapeHtml(todayAction.actionType)}">
+            ${escapeHtml(todayAction.btnLabel)} →
+          </button>
+          <a class="btn btn-secondary" href="#original" id="hub-enter-original">Luyện đề gốc (${eligibleOriginals.length})</a>
+          <a class="btn btn-secondary" href="#variants" id="hub-enter-variants">Luyện dạng mới (${verifiedVariants.length})</a>
+        </div>
+
+        <div class="winter-quick-links" aria-label="Lối tắt luyện tập">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-hub-srs-due">Ôn đến hạn (${dueSrsIds.length})</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-hub-review-weak" ${cultAnalysis.weakUnder80Count === 0 ? "disabled" : ""}>Ôn câu yếu &lt;80% (${cultAnalysis.weakUnder80Count})</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-hub-minitest">Thi bấm giờ</button>
+        </div>
+
+        <div class="decor-shelf" aria-label="Vật phẩm trang trí phòng học">
+          ${decorItems.map(d => `
+            <span class="decor-chip ${d.unlocked ? "unlocked" : ""}" title="${escapeHtml(d.hint)}">
+              ${d.unlocked ? "✦" : "○"} ${escapeHtml(d.label)}
+            </span>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="winter-window-frame" aria-label="Cửa sổ mùa đông 3D với Zhongli và Wakamo">
+        <div class="mascot-bubble" id="hub-mascot-bubble" role="status" aria-live="polite"></div>
+        <div class="winter-stage-mount" id="hub-3d-stage"></div>
+        <div class="winter-stage-hud">
+          <button type="button" class="winter-stage-pill" id="hub-stage-interact" title="Chạm để trò chuyện với linh vật">
+            <span>${escapeHtml(mascotLabels[uiSettings.mascotMode] || "Zhongli & Wakamo")}</span>
+          </button>
+          <div class="winter-stage-controls">
+            <button type="button" class="winter-stage-pill" id="hub-stage-switch-mascot" title="Đổi linh vật hiển thị">Đổi bạn học</button>
+            <button type="button" class="winter-stage-pill" id="hub-stage-cycle-acc" title="Đổi phụ kiện Noel 3D">${escapeHtml(accLabels[uiSettings.mascotAccessory] || "Mũ Noel")}</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1623,7 +1671,6 @@ function renderHub() {
       <div style="flex:1; min-width:240px;">
         <div class="compact-metrics">
           <span><strong>Linh Khí: <span id="hub-linh-khi">${escapeHtml(lk.displayText)}</span></strong> <span class="muted">(${lk.lockedCount}/${lk.eligibleCount} khóa)</span></span>
-          <span class="badge">Chu kỳ #${state.cycleId}</span>
           ${lk.isAscended ? `<span class="ascended-badge" id="hub-ascended-badge">Đã Tấn Thăng</span>` : ""}
           <span class="muted">Thời gian: <strong id="hub-total-time">${formatDuration(totalSec)}</strong></span>
           <span>${lc.ready ? `<span class="linhcan-badge ${lc.tier.badgeClass}" id="hub-linh-can">${escapeHtml(lc.tier.name)}</span>` : `<span class="badge" id="hub-linh-can">Linh Căn: ${lc.count}/${lc.required} lượt</span>`}</span>
@@ -1781,6 +1828,7 @@ function renderHub() {
     }
   });
 
+  cozy?.bindHubStageControls();
   maybeTriggerAscensionPopup();
 }
 
@@ -2145,14 +2193,17 @@ function submitOriginalTurn() {
     if (turnState.usedHint) origSession.stats.hintsUsed += 1;
 
     if (isCorrect) {
-      if (res.questionState.streak > turnState.prevState.streak) {
+      const leveledUp = res.questionState.streak > turnState.prevState.streak;
+      if (leveledUp) {
         sound.playLevelUp(res.questionState.locked);
       } else {
         sound.playCorrect();
       }
+      cozy?.onAnswerSubmitted({ isCorrect: true, leveledUp, lockedAtTen: res.questionState.locked });
     } else {
       turnState.justFailedShake = true;
       sound.playWrong();
+      cozy?.onAnswerSubmitted({ isCorrect: false });
     }
   }
 
@@ -2171,11 +2222,9 @@ function advanceOriginalTurn() {
     stopActiveTimer();
     turnState = null;
     origSession.completed = true;
+    cozy?.onSessionCompleted();
   }
   renderCurrentRoute();
-  if (!res.duplicate && isCorrect && res.questionState.locked) {
-    maybeTriggerAscensionPopup();
-  }
 }
 
 function bindOriginalEvents() {
@@ -2561,18 +2610,17 @@ function submitVariantTurn() {
     if (isCorrect) {
       varSession.stats.correct += 1;
       sound.playCorrect();
+      cozy?.onAnswerSubmitted({ isCorrect: true });
     } else {
       varSession.stats.wrong += 1;
       turnState.justFailedShake = true;
       sound.playWrong();
+      cozy?.onAnswerSubmitted({ isCorrect: false });
     }
     if (turnState.usedHint) varSession.stats.hintsUsed += 1;
   }
 
   renderCurrentRoute();
-  if (!res.duplicate && isCorrect && res.questionState.locked) {
-    maybeTriggerAscensionPopup();
-  }
 }
 
 function advanceVariantTurn() {
@@ -2584,11 +2632,9 @@ function advanceVariantTurn() {
     stopActiveTimer();
     turnState = null;
     varSession.completed = true;
+    cozy?.onSessionCompleted();
   }
   renderCurrentRoute();
-  if (!res.duplicate && isCorrect && res.questionState.locked) {
-    maybeTriggerAscensionPopup();
-  }
 }
 
 function bindVariantEvents() {
@@ -2740,9 +2786,18 @@ function renderCurrentRoute() {
   } else if (route.view === "formulas") {
     renderFormulasView(route);
   }
+  const hasReadingSplit = Boolean(
+    (route.view === "original" || route.view === "variants") &&
+    (turnState?.item?.sectionId === "part-7" || turnState?.item?.sectionId === "part-6" || turnState?.item?.passageId)
+  );
+  cozy?.setView(route.view, { readingSplit: hasReadingSplit });
 }
 
 async function init() {
+  cozy = createCozyExperience({
+    store,
+    onThemeChange: (next) => applyTheme(next)
+  });
   applyTheme(store.getTheme());
   if (themeToggleBtn) {
     themeToggleBtn.addEventListener("change", () => {
@@ -2836,7 +2891,8 @@ window.__TUTIEN_APP__ = {
   router,
   getActiveTimer: () => activeTimer,
   getTurnState: () => turnState,
-  getOrigSession: () => origSession
+  getOrigSession: () => origSession,
+  getCozy: () => cozy
 };
 
 init();

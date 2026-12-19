@@ -10,6 +10,8 @@
 
 export const STORAGE_KEY = "tutien_eng_v1_state";
 export const VALID_THEMES = [
+  "christmas-dark",
+  "christmas-light",
   "liquid-dark",
   "liquid-jade",
   "liquid-frost",
@@ -21,6 +23,11 @@ export const VALID_THEMES = [
   "matcha",
   "cyber-mono"
 ];
+export const VALID_SNOW_INTENSITIES = ["off", "gentle", "normal", "blizzard"];
+export const VALID_MASCOT_MODES = ["both", "zhongli", "wakamo", "hidden"];
+export const VALID_MASCOT_ACCESSORIES = ["santa", "cocoa", "gift", "none"];
+export const VALID_GRAPHICS_QUALITIES = ["auto", "high", "medium", "low"];
+export const VALID_AMBIENT_AUDIOS = ["off", "fireplace", "winter-wind", "musicbox"];
 export const MAX_STREAK = 100; // 10 đại cảnh giới × 10 tầng
 export const RECENT_WINDOW = 10; // Tính % đúng trên 10 lần làm gần nhất
 export const SRS_INTERVAL_DAYS = [1, 3, 7, 15, 30]; // Lịch giãn cách thông minh theo ngày
@@ -34,9 +41,17 @@ export function createDefaultState() {
     settings: {
       soundEnabled: true,
       blindAudioMode: true,
-      theme: "light",
+      theme: "christmas-dark",
       ttsRate: 1.0,
-      autoSpeakListening: false
+      autoSpeakListening: false,
+      focusMode: false,
+      snowIntensity: "normal",
+      mascotMode: "both",
+      mascotMinimized: false,
+      mascotPaused: false,
+      mascotAccessory: "santa",
+      graphicsQuality: "auto",
+      ambientAudio: "off"
     },
     // Keyed by original questionId -> { streak, locked, totalCorrect, totalWrong, recent10, srsStep, nextReviewAt }
     originalStates: {},
@@ -77,9 +92,17 @@ export function createStore(storageAdapter = globalThis.localStorage) {
       settings: {
         soundEnabled: raw.settings?.soundEnabled !== false,
         blindAudioMode: raw.settings?.blindAudioMode !== false,
-        theme: VALID_THEMES.includes(raw.settings?.theme) ? raw.settings.theme : "light",
+        theme: VALID_THEMES.includes(raw.settings?.theme) ? raw.settings.theme : "christmas-dark",
         ttsRate: [0.85, 1.0, 1.15].includes(Number(raw.settings?.ttsRate)) ? Number(raw.settings.ttsRate) : 1.0,
-        autoSpeakListening: Boolean(raw.settings?.autoSpeakListening)
+        autoSpeakListening: Boolean(raw.settings?.autoSpeakListening),
+        focusMode: Boolean(raw.settings?.focusMode),
+        snowIntensity: VALID_SNOW_INTENSITIES.includes(raw.settings?.snowIntensity) ? raw.settings.snowIntensity : "normal",
+        mascotMode: VALID_MASCOT_MODES.includes(raw.settings?.mascotMode) ? raw.settings.mascotMode : "both",
+        mascotMinimized: Boolean(raw.settings?.mascotMinimized),
+        mascotPaused: Boolean(raw.settings?.mascotPaused),
+        mascotAccessory: VALID_MASCOT_ACCESSORIES.includes(raw.settings?.mascotAccessory) ? raw.settings.mascotAccessory : "santa",
+        graphicsQuality: VALID_GRAPHICS_QUALITIES.includes(raw.settings?.graphicsQuality) ? raw.settings.graphicsQuality : "auto",
+        ambientAudio: VALID_AMBIENT_AUDIOS.includes(raw.settings?.ambientAudio) ? raw.settings.ambientAudio : "off"
       },
       originalStates: raw.originalStates && typeof raw.originalStates === "object" ? raw.originalStates : {},
       errorStats: {
@@ -190,13 +213,49 @@ export function createStore(storageAdapter = globalThis.localStorage) {
   }
 
   function getTheme() {
-    return VALID_THEMES.includes(state.settings.theme) ? state.settings.theme : "light";
+    return VALID_THEMES.includes(state.settings.theme) ? state.settings.theme : "christmas-dark";
   }
 
   function setTheme(theme) {
-    state.settings.theme = VALID_THEMES.includes(theme) ? theme : "light";
+    state.settings.theme = VALID_THEMES.includes(theme) ? theme : "christmas-dark";
     persist();
     return state.settings.theme;
+  }
+
+  function getUiSettings() {
+    return {
+      focusMode: Boolean(state.settings.focusMode),
+      snowIntensity: VALID_SNOW_INTENSITIES.includes(state.settings.snowIntensity) ? state.settings.snowIntensity : "normal",
+      mascotMode: VALID_MASCOT_MODES.includes(state.settings.mascotMode) ? state.settings.mascotMode : "both",
+      mascotMinimized: Boolean(state.settings.mascotMinimized),
+      mascotPaused: Boolean(state.settings.mascotPaused),
+      mascotAccessory: VALID_MASCOT_ACCESSORIES.includes(state.settings.mascotAccessory) ? state.settings.mascotAccessory : "santa",
+      graphicsQuality: VALID_GRAPHICS_QUALITIES.includes(state.settings.graphicsQuality) ? state.settings.graphicsQuality : "auto",
+      ambientAudio: VALID_AMBIENT_AUDIOS.includes(state.settings.ambientAudio) ? state.settings.ambientAudio : "off"
+    };
+  }
+
+  function updateUiSettings(patch = {}) {
+    if ("focusMode" in patch) state.settings.focusMode = Boolean(patch.focusMode);
+    if ("snowIntensity" in patch && VALID_SNOW_INTENSITIES.includes(patch.snowIntensity)) {
+      state.settings.snowIntensity = patch.snowIntensity;
+    }
+    if ("mascotMode" in patch && VALID_MASCOT_MODES.includes(patch.mascotMode)) {
+      state.settings.mascotMode = patch.mascotMode;
+    }
+    if ("mascotMinimized" in patch) state.settings.mascotMinimized = Boolean(patch.mascotMinimized);
+    if ("mascotPaused" in patch) state.settings.mascotPaused = Boolean(patch.mascotPaused);
+    if ("mascotAccessory" in patch && VALID_MASCOT_ACCESSORIES.includes(patch.mascotAccessory)) {
+      state.settings.mascotAccessory = patch.mascotAccessory;
+    }
+    if ("graphicsQuality" in patch && VALID_GRAPHICS_QUALITIES.includes(patch.graphicsQuality)) {
+      state.settings.graphicsQuality = patch.graphicsQuality;
+    }
+    if ("ambientAudio" in patch && VALID_AMBIENT_AUDIOS.includes(patch.ambientAudio)) {
+      state.settings.ambientAudio = patch.ambientAudio;
+    }
+    persist();
+    return getUiSettings();
   }
 
   function getTtsRate() {
@@ -471,6 +530,8 @@ export function createStore(storageAdapter = globalThis.localStorage) {
     setBlindAudioMode,
     getTheme,
     setTheme,
+    getUiSettings,
+    updateUiSettings,
     getTtsRate,
     setTtsRate,
     getAutoSpeakListening,

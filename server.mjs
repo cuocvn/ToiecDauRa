@@ -16,8 +16,13 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
+  ".glb": "model/gltf-binary",
+  ".gltf": "model/gltf+json",
+  ".woff2": "font/woff2",
+  ".wasm": "application/wasm",
   ".md": "text/markdown; charset=utf-8"
 };
 

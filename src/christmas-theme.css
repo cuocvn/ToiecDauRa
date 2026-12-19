@@ -1,0 +1,983 @@
+/* ==========================================================================
+   COZY CHRISTMAS 3D LEARNING EXPERIENCE — DESIGN SYSTEM
+   Warm Winter Study Room (Dark) & Crisp Winter Morning (Light)
+   Independent seasonal theme layer preserving all Classic/Liquid themes.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+  --font-display: "Quicksand", "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease-cozy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* ==================== COZY CHRISTMAS — DARK (WINTER STUDY NIGHT) ==================== */
+:root[data-theme="christmas-dark"] {
+  --bg-paper: #0A1120;
+  --bg-surface: rgba(18, 29, 50, 0.76);
+  --bg-surface-solid: #131E34;
+  --bg-muted: rgba(28, 43, 72, 0.72);
+  --bg-muted-hover: rgba(41, 61, 98, 0.85);
+  --ink-primary: #F5F1E8;
+  --ink-secondary: #B6C7DF;
+  --accent-jade: #F2BE63;
+  --accent-jade-hover: #F8CE82;
+  --on-accent: #181209;
+  --accent-seal: #E05260;
+  --accent-pine: #36B88C;
+  --accent-ice: #8AD4F8;
+  --accent-gold: #F2BE63;
+  --border-ink: rgba(173, 206, 245, 0.16);
+  --border-warm: rgba(242, 190, 99, 0.28);
+  --shadow-soft: 0 14px 36px rgba(4, 9, 20, 0.45), 0 2px 8px rgba(4, 9, 20, 0.25);
+  --shadow-lift: 0 20px 44px rgba(4, 9, 20, 0.56), 0 0 0 1px rgba(242, 190, 99, 0.22);
+  --radius: 18px;
+  --badge-jade-bg: rgba(54, 184, 140, 0.18);
+  --badge-jade-fg: #7FE6C1;
+  --badge-seal-bg: rgba(224, 82, 96, 0.20);
+  --badge-seal-fg: #FF9BA5;
+  --badge-warn-bg: rgba(242, 190, 99, 0.18);
+  --badge-warn-fg: #FAD68F;
+  --streak-bg: linear-gradient(135deg, rgba(242, 190, 99, 0.22), rgba(224, 82, 96, 0.18));
+  --streak-fg: #FDE2A8;
+  --streak-border: rgba(242, 190, 99, 0.36);
+  --glass-highlight: inset 0 1px 0 rgba(255, 250, 238, 0.12);
+}
+
+/* ==================== COZY CHRISTMAS — LIGHT (CRISP WINTER MORNING) ==================== */
+:root[data-theme="christmas-light"] {
+  --bg-paper: #EDF4FB;
+  --bg-surface: rgba(255, 253, 249, 0.84);
+  --bg-surface-solid: #FFFDF9;
+  --bg-muted: rgba(232, 241, 250, 0.82);
+  --bg-muted-hover: rgba(215, 230, 245, 0.92);
+  --ink-primary: #16293B;
+  --ink-secondary: #486178;
+  --accent-jade: #1F7A65;
+  --accent-jade-hover: #176351;
+  --on-accent: #FFFFFF;
+  --accent-seal: #C63B4B;
+  --accent-pine: #1F7A65;
+  --accent-ice: #2E86B8;
+  --accent-gold: #C47F17;
+  --border-ink: rgba(28, 63, 96, 0.14);
+  --border-warm: rgba(196, 127, 23, 0.28);
+  --shadow-soft: 0 10px 30px rgba(28, 63, 96, 0.08), 0 2px 6px rgba(28, 63, 96, 0.04);
+  --shadow-lift: 0 16px 36px rgba(28, 63, 96, 0.13), 0 0 0 1px rgba(31, 122, 101, 0.2);
+  --radius: 18px;
+  --badge-jade-bg: rgba(31, 122, 101, 0.12);
+  --badge-jade-fg: #135A49;
+  --badge-seal-bg: rgba(198, 59, 75, 0.12);
+  --badge-seal-fg: #9E2634;
+  --badge-warn-bg: rgba(196, 127, 23, 0.14);
+  --badge-warn-fg: #8C5609;
+  --streak-bg: linear-gradient(135deg, rgba(254, 243, 199, 0.92), rgba(254, 226, 226, 0.72));
+  --streak-fg: #8E4A0B;
+  --streak-border: rgba(196, 127, 23, 0.35);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* ==================== GLOBAL TYPOGRAPHY & WINTER ATMOSPHERE ==================== */
+:root[data-theme^="christmas-"] body {
+  font-family: var(--font-body);
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  font-feature-settings: "cv02", "cv03";
+  transition: background-color 0.35s var(--ease-cozy), color 0.3s var(--ease-cozy);
+}
+
+:root[data-theme="christmas-dark"] body {
+  background-color: #0A1120;
+  background-image:
+    radial-gradient(ellipse 68% 48% at 14% 6%, rgba(242, 190, 99, 0.13), transparent 60%),
+    radial-gradient(ellipse 58% 46% at 86% 10%, rgba(114, 186, 245, 0.13), transparent 58%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(34, 84, 72, 0.16), transparent 62%),
+    linear-gradient(180deg, #08101E 0%, #0E192E 48%, #0B1526 100%);
+  background-attachment: fixed;
+}
+
+:root[data-theme="christmas-light"] body {
+  background-color: #EDF4FB;
+  background-image:
+    radial-gradient(ellipse 64% 46% at 15% 4%, rgba(253, 224, 155, 0.30), transparent 58%),
+    radial-gradient(ellipse 56% 44% at 86% 8%, rgba(165, 216, 255, 0.34), transparent 56%),
+    radial-gradient(ellipse 74% 48% at 50% 100%, rgba(196, 232, 220, 0.28), transparent 60%),
+    linear-gradient(180deg, #E8F2FC 0%, #F4F7FB 52%, #F9F5EE 100%);
+  background-attachment: fixed;
+}
+
+:root[data-theme^="christmas-"] h1,
+:root[data-theme^="christmas-"] h2,
+:root[data-theme^="christmas-"] h3,
+:root[data-theme^="christmas-"] .brand-text strong {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+:root[data-theme^="christmas-"] .stat-value,
+:root[data-theme^="christmas-"] .timer-chip,
+:root[data-theme^="christmas-"] .kbd {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Selection & Focus Rings */
+:root[data-theme^="christmas-"] ::selection {
+  background: rgba(242, 190, 99, 0.32);
+  color: inherit;
+}
+
+:root[data-theme^="christmas-"] :focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+/* Custom Scrollbars */
+:root[data-theme="christmas-dark"] ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+:root[data-theme="christmas-dark"] ::-webkit-scrollbar-track {
+  background: rgba(10, 17, 32, 0.6);
+}
+:root[data-theme="christmas-dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(138, 175, 220, 0.25);
+  border-radius: 99px;
+}
+:root[data-theme="christmas-dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(242, 190, 99, 0.45);
+}
+
+/* ==================== BACKGROUND SNOW CANVAS & FAIRY LIGHTS ==================== */
+#christmas-snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+#christmas-snow-canvas.active {
+  opacity: 1;
+}
+
+.topbar,
+main#app-root {
+  position: relative;
+  z-index: 2;
+}
+
+/* Delicate Fairy Light Garland under Topbar (Christmas theme only) */
+.fairy-garland {
+  display: none;
+  position: relative;
+  z-index: 15;
+  width: 100%;
+  height: 22px;
+  pointer-events: none;
+  overflow: hidden;
+  margin-bottom: -14px;
+}
+
+:root[data-theme^="christmas-"] .fairy-garland {
+  display: block;
+}
+
+:root[data-focus="true"] .fairy-garland {
+  display: none !important;
+}
+
+.fairy-garland svg {
+  width: 100%;
+  height: 22px;
+  display: block;
+}
+
+.fairy-bulb {
+  animation: fairy-twinkle 3.4s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.fairy-bulb:nth-child(odd) { animation-delay: 0.7s; animation-duration: 4.1s; }
+.fairy-bulb:nth-child(3n) { animation-delay: 1.5s; animation-duration: 3.1s; }
+
+@keyframes fairy-twinkle {
+  0% { opacity: 0.45; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1.12); }
+}
+
+/* ==================== TOPBAR REDESIGN ==================== */
+:root[data-theme^="christmas-"] .topbar {
+  background: var(--bg-surface);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--border-ink);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+}
+
+:root[data-theme="christmas-light"] .topbar {
+  box-shadow: 0 4px 20px rgba(22, 41, 59, 0.06);
+}
+
+:root[data-theme^="christmas-"] .brand-seal {
+  background: linear-gradient(135deg, #E05260 0%, #B82E3D 100%);
+  color: #FFF9EE;
+  border: 1.5px solid rgba(255, 224, 155, 0.72);
+  border-radius: 11px;
+  box-shadow: 0 4px 12px rgba(224, 82, 96, 0.30);
+  font-family: var(--font-display);
+}
+
+:root[data-theme^="christmas-"] .nav-link {
+  border-radius: 10px;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+:root[data-theme^="christmas-"] .nav-link[aria-current="page"] {
+  background: var(--accent-jade);
+  color: var(--on-accent);
+  box-shadow: 0 4px 14px rgba(242, 190, 99, 0.26);
+}
+
+:root[data-theme="christmas-light"] .nav-link[aria-current="page"] {
+  box-shadow: 0 4px 14px rgba(31, 122, 101, 0.22);
+}
+
+.topbar-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  height: 34px;
+  padding: 0 0.72rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-ink);
+  background: var(--bg-muted);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.18s var(--ease-cozy);
+}
+
+.topbar-icon-btn:hover {
+  background: var(--bg-muted-hover);
+  border-color: var(--border-warm, var(--border-ink));
+  transform: translateY(-1px);
+}
+
+.topbar-icon-btn.is-active {
+  background: var(--accent-jade);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+
+.topbar-icon-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* ==================== FROSTED GLASS CARDS & SURFACES ==================== */
+:root[data-theme^="christmas-"] .card,
+:root[data-theme^="christmas-"] .clean-details {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  border: 1px solid var(--border-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--glass-highlight), var(--shadow-soft);
+  transition: transform 0.26s var(--ease-cozy), box-shadow 0.26s var(--ease-cozy), border-color 0.26s ease;
+}
+
+:root[data-theme^="christmas-"] .stat-box {
+  background: var(--bg-muted);
+  border: 1px solid var(--border-ink);
+  border-radius: 13px;
+  transition: transform 0.2s var(--ease-cozy), border-color 0.2s ease;
+}
+
+:root[data-theme^="christmas-"] .stat-box:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-warm);
+}
+
+:root[data-theme^="christmas-"] .btn {
+  border-radius: 11px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  transition: transform 0.18s var(--ease-cozy), box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+:root[data-theme^="christmas-"] .btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
+
+:root[data-theme^="christmas-"] .btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+:root[data-theme^="christmas-"] .btn-primary {
+  background: linear-gradient(135deg, var(--accent-jade) 0%, var(--accent-jade-hover) 100%);
+  color: var(--on-accent);
+  border: none;
+  box-shadow: 0 6px 18px rgba(242, 190, 99, 0.26);
+}
+
+:root[data-theme="christmas-light"] .btn-primary {
+  box-shadow: 0 6px 18px rgba(31, 122, 101, 0.22);
+}
+
+:root[data-theme^="christmas-"] .btn-secondary {
+  background: var(--bg-muted);
+  border: 1px solid var(--border-ink);
+  color: var(--ink-primary);
+}
+
+:root[data-theme^="christmas-"] .btn-secondary:hover:not(:disabled) {
+  background: var(--bg-muted-hover);
+  border-color: var(--border-warm);
+}
+
+/* ==================== WINTER STUDY ROOM HUB HERO ==================== */
+.winter-study-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.95fr);
+  gap: 1.35rem;
+  padding: 1.4rem 1.5rem;
+  margin-bottom: 1.1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+:root[data-theme="christmas-dark"] .winter-study-hero {
+  background:
+    radial-gradient(ellipse 65% 80% at 85% 20%, rgba(242, 190, 99, 0.10), transparent 65%),
+    radial-gradient(ellipse 60% 70% at 10% 90%, rgba(54, 184, 140, 0.10), transparent 65%),
+    var(--bg-surface);
+  border-color: rgba(242, 190, 99, 0.22);
+}
+
+:root[data-theme="christmas-light"] .winter-study-hero {
+  background:
+    radial-gradient(ellipse 65% 80% at 85% 20%, rgba(254, 232, 174, 0.32), transparent 65%),
+    radial-gradient(ellipse 60% 70% at 10% 90%, rgba(167, 224, 205, 0.26), transparent 65%),
+    var(--bg-surface);
+  border-color: rgba(31, 122, 101, 0.20);
+}
+
+.winter-hero-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.winter-greeting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.winter-greeting-title {
+  margin: 0.25rem 0 0.35rem;
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  line-height: 1.24;
+  color: var(--ink-primary);
+}
+
+.winter-greeting-sub {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  max-width: 58ch;
+}
+
+/* Today's Goal Progress Strip */
+.daily-goal-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-ink);
+}
+
+.daily-goal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.86rem;
+}
+
+.daily-goal-bar {
+  height: 9px;
+  border-radius: 99px;
+  background: rgba(128, 154, 185, 0.2);
+  overflow: hidden;
+  position: relative;
+}
+
+.daily-goal-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent-pine, #36B88C), var(--accent-gold, #F2BE63));
+  transition: width 0.65s var(--ease-cozy);
+}
+
+.winter-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.btn-hero-study {
+  padding: 0.72rem 1.35rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.winter-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+/* Unlockable Study Room Decor Shelf */
+.decor-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.35rem;
+}
+
+.decor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.6rem;
+  border-radius: 99px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-ink);
+  color: var(--ink-secondary);
+}
+
+.decor-chip.unlocked {
+  background: var(--badge-warn-bg);
+  color: var(--badge-warn-fg);
+  border-color: var(--border-warm);
+}
+
+/* ==================== 3D WINTER WINDOW STAGE (HUB) ==================== */
+.winter-window-frame {
+  position: relative;
+  min-height: 300px;
+  height: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-warm, var(--border-ink));
+  background: radial-gradient(ellipse at 50% 35%, #1A2D4F 0%, #0D182D 72%, #08101E 100%);
+  box-shadow:
+    inset 0 0 36px rgba(242, 190, 99, 0.10),
+    0 12px 30px rgba(4, 9, 20, 0.36);
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-theme="christmas-light"] .winter-window-frame {
+  background: radial-gradient(ellipse at 50% 30%, #DCEEFB 0%, #BBD9F2 68%, #9EC4E4 100%);
+  box-shadow:
+    inset 0 0 30px rgba(255, 255, 255, 0.55),
+    0 10px 26px rgba(28, 63, 96, 0.14);
+}
+
+.winter-stage-mount {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 270px;
+  cursor: pointer;
+}
+
+.winter-stage-mount canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+
+/* Window sill subtle frost bar & controls */
+.winter-stage-hud {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.winter-stage-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.28rem 0.62rem;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgba(12, 20, 36, 0.72);
+  color: #F5F1E8;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.winter-stage-pill:hover,
+.winter-stage-pill:focus-visible {
+  background: rgba(14, 24, 43, 0.92);
+  color: #FFF8EA;
+  border-color: rgba(242, 190, 99, 0.65);
+  transform: translateY(-1px);
+}
+
+.winter-stage-controls {
+  display: flex;
+  gap: 0.32rem;
+  pointer-events: auto;
+}
+
+/* Mascot Speech Bubble inside Hub or Floating Dock */
+.mascot-bubble {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 8;
+  padding: 0.55rem 0.8rem;
+  border-radius: 14px;
+  background: rgba(14, 24, 43, 0.88);
+  color: #F7F3EA;
+  border: 1px solid rgba(242, 190, 99, 0.34);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+  font-size: 0.82rem;
+  line-height: 1.42;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  transition: opacity 0.28s var(--ease-cozy), transform 0.28s var(--ease-cozy);
+}
+
+:root[data-theme="christmas-light"] .mascot-bubble {
+  background: rgba(255, 253, 249, 0.94);
+  color: #16293B;
+  border-color: rgba(31, 122, 101, 0.26);
+  box-shadow: 0 8px 20px rgba(22, 41, 59, 0.14);
+}
+
+.mascot-bubble.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.mascot-bubble-speaker {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 0.38rem;
+  color: #F2BE63;
+}
+
+.mascot-bubble-speaker.wakamo {
+  color: #FF8FA3;
+}
+
+:root[data-theme="christmas-light"] .mascot-bubble-speaker {
+  color: #B26E0F;
+}
+:root[data-theme="christmas-light"] .mascot-bubble-speaker.wakamo {
+  color: #C63B4B;
+}
+
+/* ==================== FLOATING COMPANION DOCK (LEARNING SCREENS) ==================== */
+#mascot-floating-dock {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 30;
+  width: 176px;
+  height: 182px;
+  border-radius: 18px;
+  border: 1.5px solid var(--border-warm, rgba(242, 190, 99, 0.34));
+  background: radial-gradient(ellipse at 50% 35%, rgba(22, 39, 69, 0.94), rgba(10, 17, 32, 0.96));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px rgba(4, 9, 20, 0.45);
+  overflow: visible;
+  transition: width 0.28s var(--ease-cozy), height 0.28s var(--ease-cozy), opacity 0.28s ease, transform 0.28s var(--ease-cozy);
+}
+
+:root[data-theme="christmas-light"] #mascot-floating-dock {
+  background: radial-gradient(ellipse at 50% 35%, rgba(235, 245, 255, 0.92), rgba(215, 232, 247, 0.92));
+  box-shadow: 0 12px 30px rgba(22, 41, 59, 0.16);
+}
+
+#mascot-floating-dock.is-hidden {
+  display: none !important;
+}
+
+#mascot-floating-dock.is-minimized {
+  width: auto;
+  height: 44px;
+  border-radius: 99px;
+  padding: 0 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+#mascot-floating-dock.is-minimized .dock-canvas-wrap,
+#mascot-floating-dock.is-minimized .dock-actions {
+  display: none;
+}
+
+#mascot-floating-dock .dock-mini-label {
+  display: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+#mascot-floating-dock.is-minimized .dock-mini-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+#mascot-floating-dock .dock-canvas-wrap {
+  width: 100%;
+  height: 100%;
+  border-radius: 19px;
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+}
+
+#mascot-floating-dock .mascot-bubble {
+  top: auto;
+  bottom: calc(100% + 10px);
+  left: auto;
+  right: 0;
+  width: 260px;
+  background: rgba(12, 22, 40, 0.96);
+  color: #FAF6EE;
+}
+
+:root[data-theme="christmas-light"] #mascot-floating-dock .mascot-bubble {
+  background: rgba(255, 253, 249, 0.98);
+  color: #16293B;
+}
+
+.dock-actions {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 9;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+#mascot-floating-dock:hover .dock-actions,
+#mascot-floating-dock:focus-within .dock-actions {
+  opacity: 1;
+}
+
+.dock-mini-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 17, 32, 0.76);
+  color: #F5F1E8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.74rem;
+  padding: 0;
+}
+
+.dock-mini-btn:hover {
+  background: rgba(242, 190, 99, 0.36);
+}
+
+/* ==================== SETTINGS & COZY CUSTOMIZER DRAWER ==================== */
+.cozy-settings-dialog {
+  width: min(520px, 94vw);
+  border-radius: 22px;
+  border: 1px solid var(--border-warm, var(--border-ink));
+  background: var(--bg-surface-solid, var(--bg-surface));
+  color: var(--ink-primary);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding: 0;
+}
+
+.cozy-settings-dialog::backdrop {
+  background: rgba(6, 11, 22, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.cozy-settings-body {
+  padding: 1.35rem 1.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cozy-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cozy-settings-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.setting-group-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.segmented-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.seg-btn {
+  flex: 1 1 auto;
+  min-width: 72px;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-ink);
+  background: var(--bg-muted);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.seg-btn:hover {
+  background: var(--bg-muted-hover);
+}
+
+.seg-btn.active {
+  background: var(--accent-jade);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+
+.setting-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-ink);
+}
+
+/* ==================== LEARNING SCREENS POLISH ==================== */
+:root[data-theme^="christmas-"] .option-btn {
+  border-radius: 13px;
+  padding: 0.85rem 1rem;
+  border: 1.5px solid var(--border-ink);
+  background: var(--bg-muted);
+  transition: transform 0.18s var(--ease-cozy), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+:root[data-theme^="christmas-"] .option-btn:hover:not(:disabled) {
+  transform: translateX(3px);
+  border-color: var(--border-warm);
+  background: var(--bg-muted-hover);
+}
+
+:root[data-theme^="christmas-"] .option-btn.selected {
+  border-color: var(--accent-jade);
+  box-shadow: 0 0 0 2px rgba(242, 190, 99, 0.22);
+}
+
+:root[data-theme^="christmas-"] .option-btn.correct {
+  border-color: #36B88C;
+  background: rgba(54, 184, 140, 0.16);
+  animation: cozy-correct-pop 0.36s var(--ease-bounce);
+}
+
+:root[data-theme^="christmas-"] .option-btn.wrong {
+  border-color: #E05260;
+  background: rgba(224, 82, 96, 0.14);
+}
+
+@keyframes cozy-correct-pop {
+  0% { transform: scale(0.98); }
+  50% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+/* Focus Mode overrides */
+:root[data-focus="true"] body {
+  background-image: none !important;
+}
+
+:root[data-focus="true"] .card {
+  backdrop-filter: none;
+  background: var(--bg-surface-solid, var(--bg-surface));
+}
+
+:root[data-focus="true"] #christmas-snow-canvas {
+  opacity: 0 !important;
+}
+
+/* ==================== GAMIFICATION TOASTS & FLOATING EXP ==================== */
+#gamification-toast-layer {
+  position: fixed;
+  top: 74px;
+  right: 20px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.exp-toast {
+  padding: 0.55rem 0.95rem;
+  border-radius: 13px;
+  background: rgba(14, 25, 46, 0.96);
+  color: #FFE9B0;
+  border: 1px solid rgba(242, 190, 99, 0.55);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.88rem;
+  animation: toast-rise 2.4s var(--ease-cozy) forwards;
+}
+
+:root[data-theme="christmas-light"] .exp-toast {
+  background: rgba(255, 253, 249, 0.98);
+  color: #135A49;
+  border-color: rgba(31, 122, 101, 0.38);
+  box-shadow: 0 10px 24px rgba(22, 41, 59, 0.16);
+}
+
+main#app-root {
+  padding-bottom: 5rem;
+}
+
+@keyframes toast-rise {
+  0% { opacity: 0; transform: translateY(10px) scale(0.94); }
+  14% { opacity: 1; transform: translateY(0) scale(1); }
+  82% { opacity: 1; transform: translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateY(-16px) scale(0.96); }
+}
+
+/* ==================== WEBGL FALLBACK CARD ==================== */
+.mascot-fallback-view {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+  color: #E2ECF9;
+  font-size: 0.84rem;
+}
+
+/* ==================== RESPONSIVE BREAKPOINTS ==================== */
+@media (max-width: 960px) {
+  .winter-study-hero {
+    grid-template-columns: 1fr;
+    padding: 1.15rem;
+  }
+  .winter-window-frame {
+    min-height: 250px;
+  }
+}
+
+@media (max-width: 768px) {
+  #mascot-floating-dock:not(.is-minimized) {
+    width: 156px;
+    height: 164px;
+    right: 10px;
+    bottom: 10px;
+  }
+  #mascot-floating-dock .mascot-bubble {
+    width: 215px;
+    font-size: 0.78rem;
+  }
+  .topbar-icon-btn .btn-label-hide-sm {
+    display: none;
+  }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  .fairy-bulb,
+  .exp-toast,
+  .option-btn.correct {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
