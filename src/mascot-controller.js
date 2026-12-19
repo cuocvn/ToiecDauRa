@@ -8,6 +8,8 @@
  * happy | celebrating | encouraging | interacting | studying | playing_snow
  */
 
+import { createQuotePicker } from "./mascot-quotes.js";
+
 const DIALOGUES = {
   zhongli: {
     app_open: [
@@ -122,6 +124,8 @@ function pickRandom(list) {
 }
 
 export function createMascotController({ onStateChange, onBubble }) {
+  const nextQuote = createQuotePicker();
+  let lastAutoQuoteAt = Date.now();
   const mascots = {
     zhongli: {
       id: "zhongli",
@@ -265,11 +269,11 @@ export function createMascotController({ onStateChange, onBubble }) {
       case "click_mascot": {
         const who = payload.mascotId || pickSpeaker(Math.random() < 0.5 ? "zhongli" : "wakamo");
         if (who === "zhongli") {
-          setMascotState("zhongli", "interacting", 3000);
-          emitBubble("zhongli", pickRandom(DIALOGUES.zhongli.click), 4400, true);
+          setMascotState("zhongli", "interacting", 3200);
+          emitBubble("zhongli", nextQuote("zhongli"), 5200, true);
         } else {
-          setMascotState("wakamo", "celebrating", 3000);
-          emitBubble("wakamo", pickRandom(DIALOGUES.wakamo.click), 4400, true);
+          setMascotState("wakamo", "celebrating", 3200);
+          emitBubble("wakamo", nextQuote("wakamo"), 5200, true);
         }
         break;
       }
@@ -306,6 +310,14 @@ export function createMascotController({ onStateChange, onBubble }) {
         setMascotState("wakamo", "sleeping", 0);
       }
       return;
+    }
+
+    // Periodic cute motivational quote every ~32s while user is active (never spams)
+    if (now - lastAutoQuoteAt > 32000 && idleSec < 75 && Math.random() < 0.45) {
+      lastAutoQuoteAt = now;
+      const who = pickSpeaker(Math.random() < 0.5 ? "zhongli" : "wakamo");
+      setMascotState(who, who === "wakamo" ? "happy" : "interacting", 2800);
+      emitBubble(who, nextQuote(who), 5000);
     }
 
     // Periodic gentle autonomous living actions when idle

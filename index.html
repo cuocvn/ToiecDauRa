@@ -81,6 +81,13 @@
           </svg>
         </button>
 
+        <button type="button" class="topbar-icon-btn" id="btn-random-weather" title="Bấm để đổi ngẫu nhiên thời tiết (Tuyết / Mưa)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v1m0-5v1m8 3v1m0-5v1m-4 4v1m0-5v1"/>
+          </svg>
+          <span class="btn-label-hide-sm" id="weather-btn-label">Tuyết vừa</span>
+        </button>
+
         <button type="button" class="topbar-icon-btn" id="btn-quick-focus" title="Chế độ Tập trung (giảm hiệu ứng)" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
@@ -158,12 +165,20 @@
       </div>
 
       <div class="setting-group">
-        <span class="setting-group-label">Cường độ tuyết rơi</span>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+          <span class="setting-group-label">Thời tiết (Tuyết &amp; Mưa)</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-setting-random-weather" style="padding:0.22rem 0.6rem; font-size:0.76rem;">Đổi ngẫu nhiên ngay</button>
+        </div>
         <div class="segmented-row" data-setting-group="snowIntensity">
+          <button type="button" class="seg-btn" data-val="auto">Tự Random (45s)</button>
+          <button type="button" class="seg-btn" data-val="snow-light">Tuyết nhẹ</button>
+          <button type="button" class="seg-btn" data-val="snow-normal">Tuyết vừa</button>
+          <button type="button" class="seg-btn" data-val="snow-heavy">Tuyết nhiều</button>
+          <button type="button" class="seg-btn" data-val="snow-blizzard">Tuyết dày</button>
+          <button type="button" class="seg-btn" data-val="rain-drizzle">Mưa phùn</button>
+          <button type="button" class="seg-btn" data-val="rain-light">Mưa nhỏ</button>
+          <button type="button" class="seg-btn" data-val="rain-heavy">Mưa lớn</button>
           <button type="button" class="seg-btn" data-val="off">Tắt</button>
-          <button type="button" class="seg-btn" data-val="gentle">Nhẹ</button>
-          <button type="button" class="seg-btn" data-val="normal">Vừa</button>
-          <button type="button" class="seg-btn" data-val="blizzard">Dày</button>
         </div>
       </div>
 

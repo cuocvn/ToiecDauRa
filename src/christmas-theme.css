@@ -670,33 +670,98 @@ main#app-root {
   position: fixed;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -100%) scale(0.95);
+  transform: translate(-50%, calc(-100% - 10px)) scale(0.88);
   z-index: 38;
-  max-width: 265px;
-  padding: 0.52rem 0.78rem;
-  border-radius: 14px;
-  background: rgba(13, 23, 42, 0.94);
+  max-width: 280px;
+  padding: 0.62rem 0.88rem;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(18, 30, 54, 0.96), rgba(12, 21, 38, 0.96));
   color: #FAF6EE;
-  border: 1px solid rgba(242, 190, 99, 0.44);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
-  font-size: 0.81rem;
-  line-height: 1.4;
+  border: 1.5px solid rgba(242, 190, 99, 0.52);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 30px rgba(4, 9, 20, 0.45), 0 0 0 3px rgba(242, 190, 99, 0.12);
+  font-size: 0.82rem;
+  line-height: 1.46;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.25s var(--ease-cozy), transform 0.25s var(--ease-cozy);
+  transition: opacity 0.24s var(--ease-cozy), transform 0.34s var(--ease-bounce);
+}
+
+.mascot-roam-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-right: 1.5px solid rgba(242, 190, 99, 0.52);
+  border-bottom: 1.5px solid rgba(242, 190, 99, 0.52);
+  transform: translateX(-50%) rotate(45deg);
+  border-bottom-right-radius: 3px;
+}
+
+.mascot-roam-bubble.is-wakamo {
+  border-color: rgba(255, 143, 163, 0.62);
+  box-shadow: 0 12px 30px rgba(4, 9, 20, 0.45), 0 0 0 3px rgba(255, 143, 163, 0.14);
+}
+
+.mascot-roam-bubble.is-wakamo::after {
+  border-right-color: rgba(255, 143, 163, 0.62);
+  border-bottom-color: rgba(255, 143, 163, 0.62);
 }
 
 :root[data-theme="christmas-light"] .mascot-roam-bubble {
-  background: rgba(255, 253, 249, 0.96);
+  background: linear-gradient(145deg, rgba(255, 254, 250, 0.98), rgba(244, 249, 255, 0.98));
   color: #16293B;
-  border-color: rgba(31, 122, 101, 0.32);
-  box-shadow: 0 10px 24px rgba(22, 41, 59, 0.16);
+  border-color: rgba(31, 122, 101, 0.38);
+  box-shadow: 0 10px 26px rgba(22, 41, 59, 0.16), 0 0 0 3px rgba(31, 122, 101, 0.08);
+}
+
+:root[data-theme="christmas-light"] .mascot-roam-bubble::after {
+  border-right-color: rgba(31, 122, 101, 0.38);
+  border-bottom-color: rgba(31, 122, 101, 0.38);
+}
+
+:root[data-theme="christmas-light"] .mascot-roam-bubble.is-wakamo {
+  border-color: rgba(214, 72, 97, 0.45);
+  box-shadow: 0 10px 26px rgba(22, 41, 59, 0.16), 0 0 0 3px rgba(214, 72, 97, 0.09);
+}
+
+:root[data-theme="christmas-light"] .mascot-roam-bubble.is-wakamo::after {
+  border-right-color: rgba(214, 72, 97, 0.45);
+  border-bottom-color: rgba(214, 72, 97, 0.45);
 }
 
 .mascot-roam-bubble.visible {
   opacity: 1;
-  transform: translate(-50%, -100%) scale(1);
+  transform: translate(-50%, calc(-100% - 10px)) scale(1);
+}
+
+.mascot-roam-bubble.pop-pulse {
+  animation: cute-bubble-pop 0.42s var(--ease-bounce);
+}
+
+@keyframes cute-bubble-pop {
+  0% { transform: translate(-50%, calc(-100% - 4px)) scale(0.84); }
+  60% { transform: translate(-50%, calc(-100% - 13px)) scale(1.04); }
+  100% { transform: translate(-50%, calc(-100% - 10px)) scale(1); }
+}
+
+.bubble-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: currentColor;
+  opacity: 0.7;
+  animation: caret-blink 0.65s steps(2) infinite;
+}
+
+@keyframes caret-blink {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
 }
 
 .mascot-quick-pill {

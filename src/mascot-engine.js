@@ -737,7 +737,7 @@ export function createMascotEngine({ controller, onMascotClick, onMascotDrag, on
     for (const id of ["wakamo", "zhongli"]) {
       const a = actors[id];
       if (!a.group?.visible) continue;
-      if (Math.abs(clientX - a.x) <= s * 0.65 && clientY >= a.y - s * 1.75 && clientY <= a.y + 8) {
+      if (Math.abs(clientX - a.x) <= s * 0.8 && clientY >= a.y - s * 1.85 && clientY <= a.y + 12) {
         return id;
       }
     }
@@ -746,8 +746,8 @@ export function createMascotEngine({ controller, onMascotClick, onMascotDrag, on
 
   function onGlobalPointerDown(e) {
     if (e.button !== 0) return;
-    const interactive = e.target?.closest?.("a, button, input, select, textarea, label, dialog, summary");
-    if (interactive) return;
+    // Don't grab while interacting inside an open modal dialog or the corner control pill
+    if (e.target?.closest?.("dialog, #mascot-quick-pill")) return;
 
     const hitId = hitTestMascot(e.clientX, e.clientY);
     if (!hitId) return;

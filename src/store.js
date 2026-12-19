@@ -23,7 +23,25 @@ export const VALID_THEMES = [
   "matcha",
   "cyber-mono"
 ];
-export const VALID_SNOW_INTENSITIES = ["off", "gentle", "normal", "blizzard"];
+export const VALID_SNOW_INTENSITIES = [
+  "auto",
+  "snow-light",
+  "snow-normal",
+  "snow-heavy",
+  "snow-blizzard",
+  "rain-drizzle",
+  "rain-light",
+  "rain-heavy",
+  "off"
+];
+
+function normalizeWeatherMode(val) {
+  if (VALID_SNOW_INTENSITIES.includes(val)) return val;
+  if (val === "gentle") return "snow-light";
+  if (val === "normal") return "snow-normal";
+  if (val === "blizzard") return "snow-blizzard";
+  return "snow-normal";
+}
 export const VALID_MASCOT_MODES = ["both", "zhongli", "wakamo", "hidden"];
 export const VALID_MASCOT_ACCESSORIES = ["santa", "cocoa", "gift", "none"];
 export const VALID_GRAPHICS_QUALITIES = ["auto", "high", "medium", "low"];
@@ -45,7 +63,7 @@ export function createDefaultState() {
       ttsRate: 1.0,
       autoSpeakListening: false,
       focusMode: false,
-      snowIntensity: "normal",
+      snowIntensity: "snow-normal",
       mascotMode: "both",
       mascotMinimized: false,
       mascotPaused: false,
@@ -96,7 +114,7 @@ export function createStore(storageAdapter = globalThis.localStorage) {
         ttsRate: [0.85, 1.0, 1.15].includes(Number(raw.settings?.ttsRate)) ? Number(raw.settings.ttsRate) : 1.0,
         autoSpeakListening: Boolean(raw.settings?.autoSpeakListening),
         focusMode: Boolean(raw.settings?.focusMode),
-        snowIntensity: VALID_SNOW_INTENSITIES.includes(raw.settings?.snowIntensity) ? raw.settings.snowIntensity : "normal",
+        snowIntensity: normalizeWeatherMode(raw.settings?.snowIntensity),
         mascotMode: VALID_MASCOT_MODES.includes(raw.settings?.mascotMode) ? raw.settings.mascotMode : "both",
         mascotMinimized: Boolean(raw.settings?.mascotMinimized),
         mascotPaused: Boolean(raw.settings?.mascotPaused),
@@ -225,7 +243,7 @@ export function createStore(storageAdapter = globalThis.localStorage) {
   function getUiSettings() {
     return {
       focusMode: Boolean(state.settings.focusMode),
-      snowIntensity: VALID_SNOW_INTENSITIES.includes(state.settings.snowIntensity) ? state.settings.snowIntensity : "normal",
+      snowIntensity: normalizeWeatherMode(state.settings.snowIntensity),
       mascotMode: VALID_MASCOT_MODES.includes(state.settings.mascotMode) ? state.settings.mascotMode : "both",
       mascotMinimized: Boolean(state.settings.mascotMinimized),
       mascotPaused: Boolean(state.settings.mascotPaused),
@@ -237,8 +255,8 @@ export function createStore(storageAdapter = globalThis.localStorage) {
 
   function updateUiSettings(patch = {}) {
     if ("focusMode" in patch) state.settings.focusMode = Boolean(patch.focusMode);
-    if ("snowIntensity" in patch && VALID_SNOW_INTENSITIES.includes(patch.snowIntensity)) {
-      state.settings.snowIntensity = patch.snowIntensity;
+    if ("snowIntensity" in patch) {
+      state.settings.snowIntensity = normalizeWeatherMode(patch.snowIntensity);
     }
     if ("mascotMode" in patch && VALID_MASCOT_MODES.includes(patch.mascotMode)) {
       state.settings.mascotMode = patch.mascotMode;

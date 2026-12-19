@@ -5,7 +5,7 @@
  * - Manages Christmas Snow Env, Ambient Audio, Settings Dialog, Gamification Toasts & Decor
  */
 
-import { createChristmasEnv } from "./christmas-env.js";
+import { createChristmasEnv, getWeatherLabel } from "./christmas-env.js";
 import { createAmbientAudio } from "./ambient-audio.js";
 import { createMascotController } from "./mascot-controller.js";
 import { createMascotEngine } from "./mascot-engine.js";
@@ -48,6 +48,7 @@ export function createCozyExperience({ store, onThemeChange }) {
 
   const btnQuickScheme = document.getElementById("btn-quick-scheme");
   const btnQuickFocus = document.getElementById("btn-quick-focus");
+  const btnRandomWeather = document.getElementById("btn-random-weather");
   const btnOpenSettings = document.getElementById("btn-open-cozy-settings");
   const btnCloseSettings = document.getElementById("btn-close-cozy-settings");
   const focusSwitch = document.getElementById("setting-focus-switch");
@@ -56,10 +57,15 @@ export function createCozyExperience({ store, onThemeChange }) {
   let currentView = "hub";
   let isReadingSplitView = false;
   let bubbleTimer = null;
+  let typewriterTimer = null;
   let activeSpeaker = null;
   let dailyGoalCelebrated = false;
 
-  const christmasEnv = createChristmasEnv(snowCanvas);
+  const christmasEnv = createChristmasEnv(snowCanvas, {
+    onActiveWeatherChange: (activeId) => {
+      updateWeatherButtonLabel(store.getUiSettings().snowIntensity, activeId);
+    }
+  });
   const ambientAudio = createAmbientAudio();
 
   const mascotController = createMascotController({
@@ -89,17 +95,49 @@ export function createCozyExperience({ store, onThemeChange }) {
     }
   });
 
-  function showSpeechBubble(speaker, name, text, durationMs = 4500) {
+  function updateWeatherButtonLabel(mode, activeId) {
+    const lbl = document.getElementById("weather-btn-label");
+    if (!lbl) return;
+    if (mode === "auto") {
+      lbl.textContent = `Tự động: ${getWeatherLabel(activeId)}`;
+    } else {
+      lbl.textContent = getWeatherLabel(mode);
+    }
+  }
+
+  function showSpeechBubble(speaker, name, text, durationMs = 5200) {
     const ui = store.getUiSettings();
     if (!roamBubble || ui.mascotMode === "hidden" || ui.focusMode) return;
 
     activeSpeaker = speaker;
-    roamBubble.innerHTML = `<span class="mascot-bubble-speaker ${speaker}">${name}</span>${escapeHtml(text)}`;
-    roamBubble.classList.add("visible");
-
+    if (typewriterTimer) clearInterval(typewriterTimer);
     if (bubbleTimer) clearTimeout(bubbleTimer);
+
+    roamBubble.classList.remove("is-zhongli", "is-wakamo", "pop-pulse");
+    roamBubble.classList.add(speaker === "wakamo" ? "is-wakamo" : "is-zhongli");
+    void roamBubble.offsetWidth; // trigger cute bounce-in keyframe
+    roamBubble.classList.add("visible", "pop-pulse");
+
+    const badge = speaker === "wakamo" ? "✦ WAKAMO" : "✦ ZHONGLI";
+    roamBubble.innerHTML = `<span class="mascot-bubble-speaker ${speaker}">${badge}</span><span class="bubble-typed-text"></span><span class="bubble-caret" aria-hidden="true"></span>`;
+    const textEl = roamBubble.querySelector(".bubble-typed-text");
+    const caretEl = roamBubble.querySelector(".bubble-caret");
+
+    const chars = Array.from(String(text));
+    let i = 0;
+    const stepMs = Math.max(16, Math.min(28, Math.round(1100 / Math.max(1, chars.length))));
+    typewriterTimer = setInterval(() => {
+      i += 2;
+      if (textEl) textEl.textContent = chars.slice(0, i).join("");
+      if (i >= chars.length) {
+        clearInterval(typewriterTimer);
+        typewriterTimer = null;
+        if (caretEl) caretEl.remove();
+      }
+    }, stepMs);
+
     bubbleTimer = setTimeout(() => {
-      roamBubble.classList.remove("visible");
+      roamBubble.classList.remove("visible", "pop-pulse");
       activeSpeaker = null;
     }, durationMs);
   }
@@ -146,13 +184,13 @@ export function createCozyExperience({ store, onThemeChange }) {
     }
 
     christmasEnv.configure({
-      enabled: ui.snowIntensity !== "off",
-      intensity: ui.snowIntensity,
+      mode: ui.snowIntensity,
       isDark,
       isChristmas,
       isPracticeView,
       focusMode: ui.focusMode
     });
+    updateWeatherButtonLabel(ui.snowIntensity, christmasEnv.getActiveWeather());
 
     mascotController.setMode(ui.mascotMode);
     mascotController.setPaused(ui.mascotPaused);
@@ -224,6 +262,16 @@ export function createCozyExperience({ store, onThemeChange }) {
       store.updateUiSettings({ focusMode: !ui.focusMode });
       syncAll();
     });
+
+    // 1-click Random Weather button in topbar (and Settings)
+    const triggerRandomWeather = () => {
+      const next = christmasEnv.randomizeNow();
+      store.updateUiSettings({ snowIntensity: next, focusMode: false });
+      syncAll();
+      showExpToast(`Thời tiết: ${getWeatherLabel(next)}`);
+    };
+    btnRandomWeather?.addEventListener("click", triggerRandomWeather);
+    document.getElementById("btn-setting-random-weather")?.addEventListener("click", triggerRandomWeather);
 
     btnOpenSettings?.addEventListener("click", () => {
       syncSettingsDialogUi(store.getUiSettings());
