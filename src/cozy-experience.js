@@ -1,8 +1,8 @@
 /**
- * Cozy Christmas 3D Experience Coordinator
- * Bridges Christmas Environment (2D snow), 3D Mascot Engine (Three.js),
- * Mascot State Machine (Zhongli & Wakamo), Ambient Audio, Settings Dialog,
- * Gamification Toasts, and Unlockable Study Room Decor with the main app.
+ * Cozy Christmas 3D Experience Coordinator (Full-Web Roaming Edition)
+ * - Mounts the single full-viewport transparent 3D Roaming Canvas (#mascot-roam-canvas)
+ * - Keeps the floating speech bubble dynamically pinned right above whichever mascot is speaking
+ * - Manages Christmas Snow Env, Ambient Audio, Settings Dialog, Gamification Toasts & Decor
  */
 
 import { createChristmasEnv } from "./christmas-env.js";
@@ -40,9 +40,9 @@ export function getTimeOfDayGreeting() {
 
 export function createCozyExperience({ store, onThemeChange }) {
   const snowCanvas = document.getElementById("christmas-snow-canvas");
-  const floatingDock = document.getElementById("mascot-floating-dock");
-  const dockCanvasWrap = document.getElementById("mascot-dock-canvas-wrap");
-  const dockBubble = document.getElementById("dock-mascot-bubble");
+  const roamCanvas = document.getElementById("mascot-roam-canvas");
+  const roamBubble = document.getElementById("mascot-roam-bubble");
+  const quickPill = document.getElementById("mascot-quick-pill");
   const toastLayer = document.getElementById("gamification-toast-layer");
   const settingsDialog = document.getElementById("cozy-settings-dialog");
 
@@ -56,6 +56,7 @@ export function createCozyExperience({ store, onThemeChange }) {
   let currentView = "hub";
   let isReadingSplitView = false;
   let bubbleTimer = null;
+  let activeSpeaker = null;
   let dailyGoalCelebrated = false;
 
   const christmasEnv = createChristmasEnv(snowCanvas);
@@ -72,27 +73,31 @@ export function createCozyExperience({ store, onThemeChange }) {
     controller: mascotController,
     onMascotClick: (mascotId) => {
       mascotController.handleEvent("click_mascot", { mascotId });
+    },
+    onPositionsUpdate: (positions) => {
+      if (!activeSpeaker || !roamBubble || !roamBubble.classList.contains("visible")) return;
+      const p = positions[activeSpeaker];
+      if (!p || !p.visible) return;
+      const maxX = window.innerWidth - 145;
+      const clampedX = Math.max(145, Math.min(maxX, p.x));
+      const clampedY = Math.max(76, Math.min(window.innerHeight - 90, p.topY));
+      roamBubble.style.left = `${clampedX}px`;
+      roamBubble.style.top = `${clampedY}px`;
     }
   });
 
   function showSpeechBubble(speaker, name, text, durationMs = 4500) {
     const ui = store.getUiSettings();
-    if (ui.mascotMode === "hidden" || ui.focusMode) return;
+    if (!roamBubble || ui.mascotMode === "hidden" || ui.focusMode) return;
 
-    const targetBubble = currentView === "hub"
-      ? document.getElementById("hub-mascot-bubble")
-      : dockBubble;
-    if (!targetBubble) return;
-
-    // Clear the other bubble
-    if (targetBubble !== dockBubble && dockBubble) dockBubble.classList.remove("visible");
-
-    targetBubble.innerHTML = `<span class="mascot-bubble-speaker ${speaker}">${name}</span>${escapeHtml(text)}`;
-    targetBubble.classList.add("visible");
+    activeSpeaker = speaker;
+    roamBubble.innerHTML = `<span class="mascot-bubble-speaker ${speaker}">${name}</span>${escapeHtml(text)}`;
+    roamBubble.classList.add("visible");
 
     if (bubbleTimer) clearTimeout(bubbleTimer);
     bubbleTimer = setTimeout(() => {
-      targetBubble.classList.remove("visible");
+      roamBubble.classList.remove("visible");
+      activeSpeaker = null;
     }, durationMs);
   }
 
@@ -121,7 +126,6 @@ export function createCozyExperience({ store, onThemeChange }) {
     const isChristmas = theme.startsWith("christmas-");
     const isPracticeView = currentView === "original" || currentView === "variants";
 
-    // Document attributes & meta color-scheme
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.scheme = isDark ? "dark" : "light";
     if (ui.focusMode) document.documentElement.dataset.focus = "true";
@@ -130,7 +134,6 @@ export function createCozyExperience({ store, onThemeChange }) {
     const metaScheme = document.querySelector('meta[name="color-scheme"]');
     if (metaScheme) metaScheme.content = isDark ? "dark" : "light";
 
-    // Sync topbar quick buttons
     if (btnQuickFocus) {
       btnQuickFocus.classList.toggle("is-active", ui.focusMode);
       btnQuickFocus.setAttribute("aria-pressed", String(ui.focusMode));
@@ -139,7 +142,6 @@ export function createCozyExperience({ store, onThemeChange }) {
       btnQuickScheme.title = isDark ? "Chuyển sang Chế độ Sáng (Winter Morning)" : "Chuyển sang Chế độ Tối (Winter Night)";
     }
 
-    // Sync Snow Environment
     christmasEnv.configure({
       enabled: ui.snowIntensity !== "off",
       intensity: ui.snowIntensity,
@@ -149,45 +151,35 @@ export function createCozyExperience({ store, onThemeChange }) {
       focusMode: ui.focusMode
     });
 
-    // Sync Mascot Controller & Engine
     mascotController.setMode(ui.mascotMode);
     mascotController.setPaused(ui.mascotPaused);
 
-    const effectiveMinimized = ui.mascotMinimized || ui.focusMode || isReadingSplitView;
+    if (roamCanvas) {
+      mascotEngine.mountOverlay(roamCanvas);
+    }
+
     mascotEngine.configure({
       mascotMode: ui.mascotMode,
       accessory: ui.mascotAccessory,
       quality: ui.graphicsQuality,
       paused: ui.mascotPaused,
-      minimized: effectiveMinimized,
+      minimized: ui.mascotMinimized,
       isDark,
       isChristmas,
-      focusMode: ui.focusMode
+      focusMode: ui.focusMode,
+      isPracticeView: isPracticeView || isReadingSplitView
     });
 
-    // Sync Floating Dock vs Hub 3D Stage
-    const hubMount = document.getElementById("hub-3d-stage");
-    if (currentView === "hub" && hubMount) {
-      floatingDock?.classList.add("is-hidden");
-      if (ui.mascotMode !== "hidden") {
-        // Lazy-mount after frame so layout width is settled
-        requestAnimationFrame(() => mascotEngine.mountTo(hubMount, true));
-      } else {
-        hubMount.innerHTML = `<div class="mascot-fallback-view"><strong>Linh vật đang ẩn</strong><span>Bật lại trong mục Không gian để Zhongli &amp; Wakamo đồng hành.</span></div>`;
-      }
-    } else if (floatingDock) {
-      if (ui.mascotMode === "hidden") {
-        floatingDock.classList.add("is-hidden");
-      } else {
-        floatingDock.classList.remove("is-hidden");
-        floatingDock.classList.toggle("is-minimized", effectiveMinimized);
-        if (!effectiveMinimized && dockCanvasWrap) {
-          requestAnimationFrame(() => mascotEngine.mountTo(dockCanvasWrap, false));
-        }
-      }
-    }
+    // Update compact corner pill label
+    const pillMain = document.getElementById("roam-btn-interact");
+    const pillPause = document.getElementById("roam-btn-pause");
+    const pillHide = document.getElementById("roam-btn-hide");
+    const labels = { both: "Zhongli & Wakamo", zhongli: "Zhongli", wakamo: "Wakamo", hidden: "Hiện linh vật" };
+    if (pillMain) pillMain.textContent = labels[ui.mascotMode] || "Zhongli & Wakamo";
+    if (pillPause) pillPause.textContent = ui.mascotPaused ? "▶" : "⏸";
+    if (pillHide) pillHide.textContent = ui.mascotMode === "hidden" ? "+" : "×";
+    if (quickPill) quickPill.classList.toggle("is-dimmed", ui.mascotMode === "hidden" || ui.focusMode);
 
-    // Sync Settings Dialog Controls
     syncSettingsDialogUi(ui);
   }
 
@@ -202,9 +194,6 @@ export function createCozyExperience({ store, onThemeChange }) {
         btn.classList.toggle("active", btn.getAttribute("data-val") === val);
       });
     });
-
-    const dockPauseBtn = document.getElementById("dock-btn-pause");
-    if (dockPauseBtn) dockPauseBtn.textContent = ui.mascotPaused ? "▶" : "⏸";
   }
 
   function setView(view, { readingSplit = false } = {}) {
@@ -212,10 +201,10 @@ export function createCozyExperience({ store, onThemeChange }) {
     isReadingSplitView = Boolean(readingSplit);
     mascotController.markActivity();
     syncAll();
+    requestAnimationFrame(() => mascotEngine.rescanLedges());
   }
 
   function bindGlobalControls() {
-    // Quick Light/Dark toggle (flips Christmas Dark <-> Christmas Light, or dark <-> light)
     btnQuickScheme?.addEventListener("click", () => {
       const cur = store.getTheme();
       let next;
@@ -227,14 +216,12 @@ export function createCozyExperience({ store, onThemeChange }) {
       syncAll();
     });
 
-    // Quick Focus Mode toggle
     btnQuickFocus?.addEventListener("click", () => {
       const ui = store.getUiSettings();
       store.updateUiSettings({ focusMode: !ui.focusMode });
       syncAll();
     });
 
-    // Open/Close Settings Dialog
     btnOpenSettings?.addEventListener("click", () => {
       syncSettingsDialogUi(store.getUiSettings());
       const perfEl = document.getElementById("cozy-perf-text");
@@ -251,7 +238,6 @@ export function createCozyExperience({ store, onThemeChange }) {
       if (ev.target === settingsDialog) settingsDialog.close();
     });
 
-    // Settings Dialog switches & segmented controls
     focusSwitch?.addEventListener("change", () => {
       store.updateUiSettings({ focusMode: focusSwitch.checked });
       syncAll();
@@ -267,17 +253,24 @@ export function createCozyExperience({ store, onThemeChange }) {
         btn.addEventListener("click", () => {
           const val = btn.getAttribute("data-val");
           store.updateUiSettings({ [key]: val });
-          if (key === "ambientAudio") {
-            ambientAudio.setMode(val);
-          }
+          if (key === "ambientAudio") ambientAudio.setMode(val);
           syncAll();
         });
       });
     });
 
-    // Floating Dock Micro-controls
-    document.getElementById("dock-btn-switch")?.addEventListener("click", (e) => {
-      e.stopPropagation();
+    // Compact corner pill controls
+    document.getElementById("roam-btn-interact")?.addEventListener("click", () => {
+      const ui = store.getUiSettings();
+      if (ui.mascotMode === "hidden") {
+        store.updateUiSettings({ mascotMode: "both", focusMode: false });
+        syncAll();
+      } else {
+        mascotController.handleEvent("click_mascot");
+      }
+    });
+
+    document.getElementById("roam-btn-switch")?.addEventListener("click", () => {
       const order = ["both", "zhongli", "wakamo"];
       const cur = store.getUiSettings().mascotMode;
       const next = order[(order.indexOf(cur) + 1) % order.length];
@@ -285,63 +278,23 @@ export function createCozyExperience({ store, onThemeChange }) {
       syncAll();
     });
 
-    document.getElementById("dock-btn-pause")?.addEventListener("click", (e) => {
-      e.stopPropagation();
+    document.getElementById("roam-btn-pause")?.addEventListener("click", () => {
       const cur = store.getUiSettings().mascotPaused;
       store.updateUiSettings({ mascotPaused: !cur });
       syncAll();
     });
 
-    document.getElementById("dock-btn-minimize")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      store.updateUiSettings({ mascotMinimized: true });
+    document.getElementById("roam-btn-hide")?.addEventListener("click", () => {
+      const cur = store.getUiSettings().mascotMode;
+      store.updateUiSettings({ mascotMode: cur === "hidden" ? "both" : "hidden" });
       syncAll();
     });
 
-    document.getElementById("dock-btn-hide")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      store.updateUiSettings({ mascotMode: "hidden" });
-      syncAll();
-    });
-
-    document.getElementById("dock-mini-restore")?.addEventListener("click", () => {
-      store.updateUiSettings({ mascotMinimized: false, focusMode: false });
-      isReadingSplitView = false;
-      syncAll();
-    });
-
-    // Track user activity to wake sleeping mascots
     ["pointerdown", "keydown"].forEach(evt => {
       window.addEventListener(evt, () => mascotController.markActivity(), { passive: true });
     });
   }
 
-  function bindHubStageControls() {
-    document.getElementById("hub-stage-switch-mascot")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const order = ["both", "zhongli", "wakamo"];
-      const cur = store.getUiSettings().mascotMode;
-      const next = order[(order.indexOf(cur) + 1) % order.length];
-      store.updateUiSettings({ mascotMode: next });
-      syncAll();
-    });
-
-    document.getElementById("hub-stage-cycle-acc")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const order = ["santa", "cocoa", "gift", "none"];
-      const cur = store.getUiSettings().mascotAccessory;
-      const next = order[(order.indexOf(cur) + 1) % order.length];
-      store.updateUiSettings({ mascotAccessory: next });
-      syncAll();
-    });
-
-    document.getElementById("hub-stage-interact")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      mascotController.handleEvent("click_mascot");
-    });
-  }
-
-  // Learning Event Hooks
   function onAnswerSubmitted({ isCorrect, leveledUp = false, lockedAtTen = false }) {
     const daily = store.getDailyStreak();
     if (isCorrect) {
@@ -352,9 +305,7 @@ export function createCozyExperience({ store, onThemeChange }) {
         christmasEnv.burstCelebration();
       } else {
         mascotController.handleEvent("correct");
-        if (combo >= 3 && combo % 3 === 0) {
-          christmasEnv.burstCelebration();
-        }
+        if (combo >= 3 && combo % 3 === 0) christmasEnv.burstCelebration();
       }
       if (daily.todayCount === 20 && !dailyGoalCelebrated) {
         dailyGoalCelebrated = true;
@@ -380,7 +331,6 @@ export function createCozyExperience({ store, onThemeChange }) {
   bindGlobalControls();
   syncAll();
 
-  // Gentle greeting shortly after initial load
   setTimeout(() => {
     mascotController.handleEvent("app_open");
   }, 1100);
@@ -388,7 +338,7 @@ export function createCozyExperience({ store, onThemeChange }) {
   return {
     setView,
     syncAll,
-    bindHubStageControls,
+    bindHubStageControls: () => {},
     onAnswerSubmitted,
     onSessionStarted,
     onSessionCompleted,

@@ -1602,14 +1602,11 @@ function renderHub() {
   const dailyGoalPct = Math.min(100, Math.round((daily.todayCount / dailyGoalTarget) * 100));
   const greetingText = getTimeOfDayGreeting();
   const decorItems = computeUnlockedDecor(store);
-  const uiSettings = store.getUiSettings();
-  const accLabels = { santa: "Mũ Noel", cocoa: "Cacao nóng", gift: "Hộp quà", none: "Gốc" };
-  const mascotLabels = { both: "Zhongli & Wakamo", zhongli: "Zhongli", wakamo: "Wakamo", hidden: "Đang ẩn" };
 
   appRoot.innerHTML = `
     <section class="card winter-study-hero" id="hub-today-plan" aria-label="Phòng học mùa đông">
-      <div class="winter-hero-left">
-        <div>
+      <div class="winter-hero-top">
+        <div class="winter-hero-main">
           <div class="winter-greeting-row">
             <span class="streak-pill" id="hub-daily-streak">Chuỗi ${daily.streak} ngày</span>
             <span class="badge badge-jade">${escapeHtml(greetingText)}</span>
@@ -1619,25 +1616,27 @@ function renderHub() {
           <p class="winter-greeting-sub">${escapeHtml(todayAction.desc)}</p>
         </div>
 
-        <div class="daily-goal-strip">
-          <div class="daily-goal-head">
-            <span><strong>Mục tiêu hôm nay</strong> · ${daily.todayCount} / ${dailyGoalTarget} câu</span>
-            <span class="muted">${dailyGoalPct >= 100 ? "Hoàn thành!" : `${dailyGoalPct}%`}</span>
-          </div>
-          <div class="daily-goal-bar" aria-hidden="true">
-            <div class="daily-goal-fill" style="width:${dailyGoalPct}%"></div>
-          </div>
-        </div>
-
-        <div class="winter-cta-row">
+        <div class="winter-hero-action">
           <button type="button" class="btn btn-primary btn-hero-study" id="btn-today-primary-action" data-today-action="${escapeHtml(todayAction.actionType)}">
             ${escapeHtml(todayAction.btnLabel)} →
           </button>
-          <a class="btn btn-secondary" href="#original" id="hub-enter-original">Luyện đề gốc (${eligibleOriginals.length})</a>
-          <a class="btn btn-secondary" href="#variants" id="hub-enter-variants">Luyện dạng mới (${verifiedVariants.length})</a>
         </div>
+      </div>
 
+      <div class="daily-goal-strip">
+        <div class="daily-goal-head">
+          <span><strong>Mục tiêu hôm nay</strong> · ${daily.todayCount} / ${dailyGoalTarget} câu</span>
+          <span class="muted">${dailyGoalPct >= 100 ? "Hoàn thành!" : `${dailyGoalPct}%`}</span>
+        </div>
+        <div class="daily-goal-bar" aria-hidden="true">
+          <div class="daily-goal-fill" style="width:${dailyGoalPct}%"></div>
+        </div>
+      </div>
+
+      <div class="winter-hero-footer">
         <div class="winter-quick-links" aria-label="Lối tắt luyện tập">
+          <a class="btn btn-secondary btn-sm" href="#original" id="hub-enter-original">Luyện đề gốc (${eligibleOriginals.length})</a>
+          <a class="btn btn-secondary btn-sm" href="#variants" id="hub-enter-variants">Luyện dạng mới (${verifiedVariants.length})</a>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-hub-srs-due">Ôn đến hạn (${dueSrsIds.length})</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-hub-review-weak" ${cultAnalysis.weakUnder80Count === 0 ? "disabled" : ""}>Ôn câu yếu &lt;80% (${cultAnalysis.weakUnder80Count})</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-hub-minitest">Thi bấm giờ</button>
@@ -1649,20 +1648,6 @@ function renderHub() {
               ${d.unlocked ? "✦" : "○"} ${escapeHtml(d.label)}
             </span>
           `).join("")}
-        </div>
-      </div>
-
-      <div class="winter-window-frame" aria-label="Cửa sổ mùa đông 3D với Zhongli và Wakamo">
-        <div class="mascot-bubble" id="hub-mascot-bubble" role="status" aria-live="polite"></div>
-        <div class="winter-stage-mount" id="hub-3d-stage"></div>
-        <div class="winter-stage-hud">
-          <button type="button" class="winter-stage-pill" id="hub-stage-interact" title="Chạm để trò chuyện với linh vật">
-            <span>${escapeHtml(mascotLabels[uiSettings.mascotMode] || "Zhongli & Wakamo")}</span>
-          </button>
-          <div class="winter-stage-controls">
-            <button type="button" class="winter-stage-pill" id="hub-stage-switch-mascot" title="Đổi linh vật hiển thị">Đổi bạn học</button>
-            <button type="button" class="winter-stage-pill" id="hub-stage-cycle-acc" title="Đổi phụ kiện Noel 3D">${escapeHtml(accLabels[uiSettings.mascotAccessory] || "Mũ Noel")}</button>
-          </div>
         </div>
       </div>
     </section>

@@ -351,15 +351,40 @@ main#app-root {
   border-color: var(--border-warm);
 }
 
-/* ==================== WINTER STUDY ROOM HUB HERO ==================== */
+/* ==================== WINTER STUDY ROOM HUB HERO (CLEAN FULL-WIDTH) ==================== */
 .winter-study-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.95fr);
-  gap: 1.35rem;
-  padding: 1.4rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.35rem 1.5rem;
   margin-bottom: 1.1rem;
   position: relative;
   overflow: hidden;
+}
+
+.winter-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.winter-hero-main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.winter-hero-action {
+  flex-shrink: 0;
+}
+
+.winter-hero-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 :root[data-theme="christmas-dark"] .winter-study-hero {
@@ -630,21 +655,115 @@ main#app-root {
   color: #C63B4B;
 }
 
-/* ==================== FLOATING COMPANION DOCK (LEARNING SCREENS) ==================== */
-#mascot-floating-dock {
+/* ==================== FULL-WEB 3D ROAMING CANVAS & FLOATING BUBBLE ==================== */
+#mascot-roam-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 35;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.mascot-roam-bubble {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -100%) scale(0.95);
+  z-index: 38;
+  max-width: 265px;
+  padding: 0.52rem 0.78rem;
+  border-radius: 14px;
+  background: rgba(13, 23, 42, 0.94);
+  color: #FAF6EE;
+  border: 1px solid rgba(242, 190, 99, 0.44);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+  font-size: 0.81rem;
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-cozy), transform 0.25s var(--ease-cozy);
+}
+
+:root[data-theme="christmas-light"] .mascot-roam-bubble {
+  background: rgba(255, 253, 249, 0.96);
+  color: #16293B;
+  border-color: rgba(31, 122, 101, 0.32);
+  box-shadow: 0 10px 24px rgba(22, 41, 59, 0.16);
+}
+
+.mascot-roam-bubble.visible {
+  opacity: 1;
+  transform: translate(-50%, -100%) scale(1);
+}
+
+.mascot-quick-pill {
   position: fixed;
   right: 14px;
-  bottom: 14px;
-  z-index: 30;
-  width: 176px;
-  height: 182px;
-  border-radius: 18px;
-  border: 1.5px solid var(--border-warm, rgba(242, 190, 99, 0.34));
-  background: radial-gradient(ellipse at 50% 35%, rgba(22, 39, 69, 0.94), rgba(10, 17, 32, 0.96));
-  backdrop-filter: blur(14px);
-  box-shadow: 0 14px 36px rgba(4, 9, 20, 0.45);
-  overflow: visible;
-  transition: width 0.28s var(--ease-cozy), height 0.28s var(--ease-cozy), opacity 0.28s ease, transform 0.28s var(--ease-cozy);
+  bottom: 12px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 5px;
+  border-radius: 99px;
+  background: rgba(13, 23, 42, 0.84);
+  border: 1px solid rgba(242, 190, 99, 0.34);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 22px rgba(4, 9, 20, 0.36);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+:root[data-theme="christmas-light"] .mascot-quick-pill {
+  background: rgba(255, 253, 249, 0.92);
+  border-color: rgba(31, 122, 101, 0.28);
+  box-shadow: 0 8px 20px rgba(22, 41, 59, 0.14);
+}
+
+.mascot-quick-pill.is-dimmed {
+  opacity: 0.65;
+}
+
+.mascot-quick-pill:hover {
+  opacity: 1;
+}
+
+.pill-main-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.24rem 0.55rem;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.pill-main-btn:hover {
+  background: rgba(242, 190, 99, 0.18);
+}
+
+.pill-icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.pill-icon-btn:hover {
+  background: rgba(242, 190, 99, 0.22);
+  color: var(--ink-primary);
 }
 
 :root[data-theme="christmas-light"] #mascot-floating-dock {

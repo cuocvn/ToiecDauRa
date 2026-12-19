@@ -129,20 +129,17 @@
     </section>
   </main>
 
-  <!-- Floating 3D Mascot Companion Dock (used on Practice, Variants, Tricks, Formulas screens) -->
-  <aside id="mascot-floating-dock" class="is-hidden" aria-label="Linh vật đồng hành 3D">
-    <div class="mascot-bubble" id="dock-mascot-bubble" role="status" aria-live="polite"></div>
-    <div class="dock-actions">
-      <button type="button" class="dock-mini-btn" id="dock-btn-switch" title="Đổi linh vật (Cả hai / Zhongli / Wakamo)" aria-label="Đổi linh vật">⇄</button>
-      <button type="button" class="dock-mini-btn" id="dock-btn-pause" title="Tạm dừng / Tiếp tục chuyển động" aria-label="Tạm dừng chuyển động">⏸</button>
-      <button type="button" class="dock-mini-btn" id="dock-btn-minimize" title="Thu nhỏ linh vật" aria-label="Thu nhỏ linh vật">–</button>
-      <button type="button" class="dock-mini-btn" id="dock-btn-hide" title="Ẩn linh vật" aria-label="Ẩn linh vật">×</button>
-    </div>
-    <div class="dock-canvas-wrap" id="mascot-dock-canvas-wrap"></div>
-    <span class="dock-mini-label" id="dock-mini-restore">
-      <span>Zhongli &amp; Wakamo</span>
-    </span>
-  </aside>
+  <!-- Full-Viewport Transparent 3D Roaming Mascot Layer (Shimeji-style across all toolbars & card borders) -->
+  <canvas id="mascot-roam-canvas" aria-hidden="true"></canvas>
+  <div id="mascot-roam-bubble" class="mascot-roam-bubble" role="status" aria-live="polite"></div>
+
+  <!-- Ultra-compact corner pill to interact/toggle roaming mascots without taking screen space -->
+  <div id="mascot-quick-pill" class="mascot-quick-pill" aria-label="Điều khiển nhanh linh vật 3D">
+    <button type="button" class="pill-main-btn" id="roam-btn-interact" title="Chạm để gọi Zhongli hoặc Wakamo">Zhongli &amp; Wakamo</button>
+    <button type="button" class="pill-icon-btn" id="roam-btn-switch" title="Đổi bạn học (Cả hai / Zhongli / Wakamo)" aria-label="Đổi bạn học">⇄</button>
+    <button type="button" class="pill-icon-btn" id="roam-btn-pause" title="Tạm dừng / Tiếp tục chạy" aria-label="Tạm dừng">⏸</button>
+    <button type="button" class="pill-icon-btn" id="roam-btn-hide" title="Ẩn / Hiện linh vật" aria-label="Ẩn linh vật">×</button>
+  </div>
 
   <!-- Cozy Christmas & Mascot Settings Dialog -->
   <dialog id="cozy-settings-dialog" class="cozy-settings-dialog" aria-labelledby="cozy-settings-title">

@@ -1,17 +1,16 @@
 /**
- * Interactive 3D Mascot & Cozy Winter Diorama Engine (Three.js)
+ * Full-Web Roaming 3D Mascot Engine (Shimeji-style Three.js Overlay)
  *
- * Asset Honesty & Procedural Animation Architecture:
- * - Both Zhongli Chibi (zhh.fbx -> zhongli.glb) and Wakamo (CH0175.obj -> wakamo.glb)
- *   are static 3D meshes with 0 bones, 0 animation clips, and 0 morph targets in their source files.
- * - Rather than only bouncing/spinning the whole rigid mesh, we apply a GPU vertex-zone
- *   procedural deformation shader (onBeforeCompile) weighted smoothly by normalized Y-height:
- *     * Head zone (y > 0.56): head nod, head shake, curious head tilt, sleepy droop, mouse cursor tracking
- *     * Torso zone (0.24..0.60): chest breathing, forward study lean, walking hip sway & twist
- *     * Whole body: weighted squash-and-stretch on jumps/celebrations, stride bob, sit posture
- *   Plus independent sub-mesh animation on Wakamo's Halo (floating & rotating) and Eyes (natural blinking),
- *   and 3D Christmas accessories (Santa hat synced to head tilt, hot cocoa mug with steam, gift box).
- * - Single shared WebGLRenderer moved smoothly between Hub Window Stage and Floating Companion Dock.
+ * - Single transparent WebGL canvas fixed across the entire viewport (pointer-events: none).
+ * - OrthographicCamera mapped 1:1 to viewport pixels (x: 0..W, y: 0..H bottom-up) so
+ *   Zhongli Chibi & Wakamo stand and run PIXEL-EXACTLY along:
+ *     * Bottom edge of the screen (floor)
+ *     * Top edges of visible `.card` containers
+ *     * Bottom edge of the top navigation bar / toolbar edges
+ * - Smooth parabolic hops between ledges, turn-to-run direction, cursor head-tracking,
+ *   GPU vertex-zone procedural deformation, Wakamo halo + eye blink, Santa hats & props,
+ *   and a tiny transparent 3D Christmas tree + gifts tucked cleanly in the bottom-left corner.
+ * - Zero layout space occupied; never blocks clicks on buttons, links, or questions.
  */
 
 import * as THREE from "../node_modules/three/build/three.module.js";
@@ -42,16 +41,12 @@ function createDeformUniforms(headStartY = 0.88) {
   return {
     uHeadStartY: { value: headStartY },
     uBreath: { value: 0 },
-    uHeadRot: { value: new THREE.Vector3(0, 0, 0) }, // pitch, yaw, roll
-    uBodyLean: { value: new THREE.Vector3(0, 0, 0) }, // leanX, twistY, leanZ
-    uSquash: { value: 0 } // >0 squash, <0 stretch
+    uHeadRot: { value: new THREE.Vector3(0, 0, 0) },
+    uBodyLean: { value: new THREE.Vector3(0, 0, 0) },
+    uSquash: { value: 0 }
   };
 }
 
-/**
- * Injects smooth height-weighted GPU vertex deformation into MeshStandardMaterial
- * so static meshes gain organic head-tilt, nod, shake, cursor-look, breathing, and sway.
- */
 function applyProceduralRigShader(material, uniforms) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uHeadStartY = uniforms.uHeadStartY;
@@ -69,7 +64,6 @@ function applyProceduralRigShader(material, uniforms) {
         uniform vec3 uHeadRot;
         uniform vec3 uBodyLean;
         uniform float uSquash;
-
         mat2 rot2d(float a) {
           float s = sin(a);
           float c = cos(a);
@@ -80,18 +74,15 @@ function applyProceduralRigShader(material, uniforms) {
         "#include <begin_vertex>",
         `#include <begin_vertex>
         float h = max(transformed.y, 0.0);
-        // 1. Weighted squash & stretch anchored at feet (y = 0)
         float sqY = 1.0 - uSquash * 0.14;
         float sqXZ = 1.0 + uSquash * 0.08;
         transformed.y *= sqY;
         transformed.xz *= sqXZ;
 
-        // 2. Soft breathing expansion in chest region
         float chestW = smoothstep(0.25, 0.55, h) * (1.0 - smoothstep(0.65, 1.05, h));
         transformed.xz *= (1.0 + uBreath * 0.025 * chestW);
         transformed.y += uBreath * 0.015 * smoothstep(0.15, 0.65, h);
 
-        // 3. Head-zone pitch/yaw/roll (nod, shake, tilt, cursor look)
         float headW = smoothstep(uHeadStartY - 0.18, uHeadStartY + 0.14, h);
         if (headW > 0.001) {
           vec3 pivot = vec3(0.0, uHeadStartY, 0.0);
@@ -102,7 +93,6 @@ function applyProceduralRigShader(material, uniforms) {
           transformed = pivot + rel;
         }
 
-        // 4. Torso lean & twist (walking sway, cheerful lean, sleepy droop)
         float bodyW = smoothstep(0.08, 0.85, h);
         transformed.xz = rot2d(uBodyLean.y * bodyW) * transformed.xz;
         transformed.x += uBodyLean.x * bodyW * h * 0.14;
@@ -110,62 +100,51 @@ function applyProceduralRigShader(material, uniforms) {
         `
       );
   };
-  material.customProgramCacheKey = () => "cozy_procedural_rig_v1";
+  material.customProgramCacheKey = () => "cozy_roam_rig_v2";
   material.needsUpdate = true;
 }
 
-/** Build a cute 3D Santa Hat group */
 function createSantaHat(scale = 1) {
   const group = new THREE.Group();
-  const trimGeo = new THREE.TorusGeometry(0.22 * scale, 0.062 * scale, 10, 22);
-  const fluffMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.9, metalness: 0 });
-  const redMat = new THREE.MeshStandardMaterial({ color: 0xd63646, roughness: 0.72, metalness: 0.04 });
+  const fluffMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.9 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xd63646, roughness: 0.72 });
 
-  const trim = new THREE.Mesh(trimGeo, fluffMat);
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.22 * scale, 0.062 * scale, 10, 20), fluffMat);
   trim.rotation.x = Math.PI / 2;
   group.add(trim);
 
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.21 * scale, 0.42 * scale, 18), redMat);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.21 * scale, 0.42 * scale, 16), redMat);
   cone.position.set(0.03 * scale, 0.2 * scale, -0.02 * scale);
   cone.rotation.z = -0.22;
   group.add(cone);
 
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.072 * scale, 12, 12), fluffMat);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.072 * scale, 10, 10), fluffMat);
   pom.position.set(0.12 * scale, 0.41 * scale, -0.04 * scale);
   group.add(pom);
 
   return group;
 }
 
-/** Build a cozy 3D Hot Cocoa Mug with animated steam puffs */
 function createHotCocoaProp() {
   const group = new THREE.Group();
-  const mugMat = new THREE.MeshStandardMaterial({ color: 0xd64550, roughness: 0.45, metalness: 0.08 });
+  const mugMat = new THREE.MeshStandardMaterial({ color: 0xd64550, roughness: 0.45 });
   const cocoaMat = new THREE.MeshStandardMaterial({ color: 0x4a2c1d, roughness: 0.35 });
   const foamMat = new THREE.MeshStandardMaterial({ color: 0xfff7e8, roughness: 0.85 });
 
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.2, 16), mugMat);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.2, 14), mugMat);
   body.position.y = 0.1;
   group.add(body);
 
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 14, Math.PI), mugMat);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 12, Math.PI), mugMat);
   handle.position.set(0.11, 0.1, 0);
   handle.rotation.z = -Math.PI / 2;
   group.add(handle);
 
-  const liquid = new THREE.Mesh(new THREE.CircleGeometry(0.098, 14), cocoaMat);
+  const liquid = new THREE.Mesh(new THREE.CircleGeometry(0.098, 12), cocoaMat);
   liquid.rotation.x = -Math.PI / 2;
   liquid.position.y = 0.185;
   group.add(liquid);
 
-  // Cute mini marshmallows
-  for (let i = 0; i < 3; i++) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.025, 8), foamMat);
-    m.position.set((i - 1) * 0.035, 0.195, (i % 2 === 0 ? 0.02 : -0.025));
-    group.add(m);
-  }
-
-  // Steam puffs
   const steamGroup = new THREE.Group();
   const steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 });
   for (let i = 0; i < 3; i++) {
@@ -180,11 +159,10 @@ function createHotCocoaProp() {
   return group;
 }
 
-/** Build a cute 3D Christmas Gift Box */
 function createGiftBox(boxColor = 0xc93b4b, ribbonColor = 0xf2be63, size = 0.28) {
   const group = new THREE.Group();
   const boxMat = new THREE.MeshStandardMaterial({ color: boxColor, roughness: 0.55 });
-  const ribMat = new THREE.MeshStandardMaterial({ color: ribbonColor, roughness: 0.35, metalness: 0.25 });
+  const ribMat = new THREE.MeshStandardMaterial({ color: ribbonColor, roughness: 0.35, metalness: 0.2 });
 
   const box = new THREE.Mesh(new THREE.BoxGeometry(size, size * 0.88, size), boxMat);
   box.position.y = size * 0.44;
@@ -198,83 +176,74 @@ function createGiftBox(boxColor = 0xc93b4b, ribbonColor = 0xf2be63, size = 0.28)
   rib2.position.y = size * 0.44;
   group.add(rib2);
 
-  const bow1 = new THREE.Mesh(new THREE.TorusGeometry(size * 0.16, size * 0.04, 8, 14), ribMat);
-  bow1.position.set(-size * 0.12, size * 0.92, 0);
-  bow1.rotation.y = 0.4;
-  group.add(bow1);
-
-  const bow2 = new THREE.Mesh(new THREE.TorusGeometry(size * 0.16, size * 0.04, 8, 14), ribMat);
-  bow2.position.set(size * 0.12, size * 0.92, 0);
-  bow2.rotation.y = -0.4;
-  group.add(bow2);
-
   return group;
 }
 
-/** Build a cozy 3D Christmas Tree with glowing star and twinkling ornaments */
-function createChristmasTree() {
+function createMiniCornerTree() {
   const tree = new THREE.Group();
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
   const pineMat = new THREE.MeshStandardMaterial({ color: 0x1d6b52, roughness: 0.78 });
   const snowMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.85 });
 
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.35, 10), trunkMat);
-  trunk.position.y = 0.175;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.32, 10), trunkMat);
+  trunk.position.y = 0.16;
   tree.add(trunk);
 
   const tiers = [
-    { r: 0.62, h: 0.75, y: 0.65 },
-    { r: 0.48, h: 0.68, y: 1.12 },
-    { r: 0.33, h: 0.56, y: 1.54 }
+    { r: 0.58, h: 0.72, y: 0.62 },
+    { r: 0.45, h: 0.64, y: 1.08 },
+    { r: 0.31, h: 0.52, y: 1.48 }
   ];
   tiers.forEach(t => {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 14), pineMat);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 12), pineMat);
     cone.position.y = t.y;
     tree.add(cone);
 
-    // Subtle snow rim on each tier
-    const snowCap = new THREE.Mesh(new THREE.ConeGeometry(t.r * 0.58, t.h * 0.36, 12), snowMat);
+    const snowCap = new THREE.Mesh(new THREE.ConeGeometry(t.r * 0.55, t.h * 0.34, 10), snowMat);
     snowCap.position.y = t.y + t.h * 0.32;
     tree.add(snowCap);
   });
 
-  // Glowing golden star on top
-  const starMat = new THREE.MeshStandardMaterial({
-    color: 0xffd573,
-    emissive: 0xf2b441,
-    emissiveIntensity: 0.9,
-    roughness: 0.25
-  });
-  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), starMat);
-  star.position.y = 1.92;
+  const star = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.13, 0),
+    new THREE.MeshStandardMaterial({ color: 0xffd573, emissive: 0xf2b441, emissiveIntensity: 0.9, roughness: 0.25 })
+  );
+  star.position.y = 1.85;
   tree.add(star);
   tree.userData.star = star;
 
-  // Ornaments
   const ornaments = [];
   const ornColors = [0xf2be63, 0xe05260, 0x8ad4f8, 0xfff2c6];
-  for (let i = 0; i < 12; i++) {
-    const tierIdx = i < 5 ? 0 : i < 9 ? 1 : 2;
+  for (let i = 0; i < 10; i++) {
+    const tierIdx = i < 4 ? 0 : i < 8 ? 1 : 2;
     const t = tiers[tierIdx];
-    const angle = (i * 2.35) + tierIdx;
+    const angle = i * 2.4 + tierIdx;
     const radius = t.r * 0.74;
     const mat = new THREE.MeshStandardMaterial({
       color: ornColors[i % ornColors.length],
       emissive: ornColors[i % ornColors.length],
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.5,
       roughness: 0.25
     });
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), mat);
-    ball.position.set(Math.cos(angle) * radius, t.y - t.h * 0.18 + (i % 2) * 0.14, Math.sin(angle) * radius);
-    ball.userData.phase = i * 0.8;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), mat);
+    ball.position.set(Math.cos(angle) * radius, t.y - t.h * 0.16 + (i % 2) * 0.12, Math.sin(angle) * radius);
+    ball.userData.phase = i * 0.85;
     tree.add(ball);
     ornaments.push(ball);
   }
   tree.userData.ornaments = ornaments;
+
+  // Mini gift next to corner tree
+  const gift = createGiftBox(0xc93b4b, 0xf2be63, 0.34);
+  gift.position.set(0.48, 0, 0.18);
+  gift.rotation.y = 0.35;
+  tree.add(gift);
+
   return tree;
 }
 
-export function createMascotEngine({ controller, onMascotClick }) {
+export function createMascotEngine({ controller, onMascotClick, onPositionsUpdate }) {
+  let canvasEl = null;
   let renderer = null;
   let scene = null;
   let camera = null;
@@ -282,50 +251,72 @@ export function createMascotEngine({ controller, onMascotClick }) {
   let rafId = null;
   let isLoaded = false;
   let webglAvailable = true;
-  let currentMountEl = null;
-  let isHubStage = true;
+
+  let vw = window.innerWidth;
+  let vh = window.innerHeight;
 
   let config = {
     mascotMode: "both", // both | zhongli | wakamo | hidden
     accessory: "santa", // santa | cocoa | gift | none
-    quality: "auto", // auto | high | medium | low
+    quality: "auto",
     paused: false,
     minimized: false,
     isDark: true,
     isChristmas: true,
-    focusMode: false
+    focusMode: false,
+    isPracticeView: false
   };
 
-  // Performance telemetry
   let fpsFrames = 0;
   let fpsLastCheck = performance.now();
   let currentFps = 60;
 
-  // Mouse normalized (-1..1) for smooth cursor head-tracking
-  const mouse = new THREE.Vector2(0, 0);
+  // Mouse in screen pixels
+  const mousePx = { x: vw * 0.5, y: vh * 0.5 };
   const raycaster = new THREE.Raycaster();
 
-  // Scene objects
-  let dioramaGroup = null;
-  let treeObj = null;
-  let snowPoints = null;
-  let warmLight = null;
+  // Corner mini tree (bottom-left)
+  let cornerTree = null;
   let ambientLight = null;
+  let warmLight = null;
+
+  // Discovered DOM ledges (updated periodically & on scroll/resize)
+  // Each ledge: { id, minX, maxX, screenY, priority } where screenY is CSS top px (feet sit at screenY)
+  let ledges = [];
+  let lastLedgeScan = 0;
+
+  function charScalePx() {
+    if (vw < 640) return 46; // ~72-78px tall on mobile
+    if (config.isPracticeView) return 54; // compact ~86px during practice
+    return 62; // cute ~98-105px Shimeji height on desktop
+  }
 
   const actors = {
     zhongli: {
+      id: "zhongli",
       group: null,
       model: null,
       uniforms: createDeformUniforms(0.76),
       santaHat: null,
       cocoaProp: null,
       giftProp: null,
-      baseX: -0.76,
-      curX: -0.76,
-      state: "greeting",
-      hitMesh: null
+      // Roaming physics in CSS screen coords (x: 0..vw, y: 0..vh top-down where feet rest)
+      x: Math.max(120, vw * 0.22),
+      y: vh - 2,
+      targetX: Math.max(120, vw * 0.28),
+      targetY: vh - 2,
+      ledgeId: "floor",
+      jumping: false,
+      jumpStartX: 0,
+      jumpStartY: 0,
+      jumpT: 0,
+      jumpDur: 0.65,
+      facing: 1, // 1 right, -1 left, 0 front
+      nextWanderAt: 3.5,
+      walking: false
     },
     wakamo: {
+      id: "wakamo",
       group: null,
       model: null,
       uniforms: createDeformUniforms(1.12),
@@ -334,11 +325,20 @@ export function createMascotEngine({ controller, onMascotClick }) {
       santaHat: null,
       cocoaProp: null,
       giftProp: null,
-      baseX: 0.76,
-      curX: 0.76,
-      state: "greeting",
-      nextBlinkAt: 2.5,
-      hitMesh: null
+      x: Math.min(vw - 120, vw * 0.78),
+      y: vh - 2,
+      targetX: Math.min(vw - 120, vw * 0.72),
+      targetY: vh - 2,
+      ledgeId: "floor",
+      jumping: false,
+      jumpStartX: 0,
+      jumpStartY: 0,
+      jumpT: 0,
+      jumpDur: 0.58,
+      facing: -1,
+      nextWanderAt: 2.2,
+      walking: false,
+      nextBlinkAt: 2.5
     }
   };
 
@@ -350,114 +350,157 @@ export function createMascotEngine({ controller, onMascotClick }) {
     return Math.min(raw, 1.65);
   }
 
-  function initRenderer() {
+  /**
+   * Scan visible DOM surfaces (bottom floor, topbar edge, visible .card top borders)
+   * so Zhongli & Wakamo can genuinely run along website toolbars & card frames!
+   */
+  function scanLedges() {
+    const found = [
+      { id: "floor", minX: 95, maxX: Math.max(180, vw - 70), screenY: vh - 2, kind: "floor" }
+    ];
+
+    // On practice / reading views (#original, #variants), ONLY allow the top-most outer toolbar card
+    // and the viewport bottom floor so mascots NEVER step over reading passages or answer options!
+    const selector = config.isPracticeView
+      ? "main#app-root > .card.compact-bar"
+      : "main#app-root > .card, main#app-root > .clean-details";
+    const cards = document.querySelectorAll(selector);
+    let idx = 0;
+    cards.forEach((el) => {
+      if (idx >= (config.isPracticeView ? 1 : 5)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width >= 260 && r.top >= 115 && r.top <= vh - 95) {
+        found.push({
+          id: `card-${idx}`,
+          minX: Math.max(45, r.left + 44),
+          maxX: Math.min(vw - 45, r.right - 44),
+          screenY: r.top + 3,
+          kind: "card"
+        });
+        idx++;
+      }
+    });
+
+    ledges = found;
+
+    // Keep stationary actors glued to their current ledge if page scrolled
+    for (const id of ["zhongli", "wakamo"]) {
+      const a = actors[id];
+      if (!a.jumping) {
+        const cur = ledges.find(l => l.id === a.ledgeId) || ledges[0];
+        if (cur) {
+          a.ledgeId = cur.id;
+          a.y = cur.screenY;
+          a.targetY = cur.screenY;
+          a.x = THREE.MathUtils.clamp(a.x, cur.minX, cur.maxX);
+          a.targetX = THREE.MathUtils.clamp(a.targetX, cur.minX, cur.maxX);
+        }
+      }
+    }
+  }
+
+  function pickNextRoamTarget(actor, nowSec) {
+    if (ledges.length === 0) scanLedges();
+    const isWakamo = actor.id === "wakamo";
+    const other = actor.id === "wakamo" ? actors.zhongli : actors.wakamo;
+
+    // 55% chance to stroll along current ledge; 45% chance to hop onto another card/floor ledge
+    // (In practice view, stay mostly on floor or top card border to stay calm)
+    const hopChance = config.isPracticeView ? 0.25 : 0.48;
+    let nextLedge = ledges.find(l => l.id === actor.ledgeId) || ledges[0];
+
+    if (ledges.length > 1 && Math.random() < hopChance) {
+      const candidates = ledges.filter(l => l.id !== actor.ledgeId);
+      nextLedge = candidates[Math.floor(Math.random() * candidates.length)] || ledges[0];
+    }
+
+    // Pick a clean X on that ledge, avoiding overlapping the other mascot too closely
+    let tx = nextLedge.minX + Math.random() * Math.max(10, nextLedge.maxX - nextLedge.minX);
+    if (Math.abs(tx - other.x) < 75 && Math.abs(nextLedge.screenY - other.y) < 40) {
+      tx = tx < vw * 0.5 ? Math.min(nextLedge.maxX, tx + 110) : Math.max(nextLedge.minX, tx - 110);
+    }
+
+    if (nextLedge.id !== actor.ledgeId) {
+      // Smooth parabolic hop to the new ledge!
+      actor.jumping = true;
+      actor.jumpStartX = actor.x;
+      actor.jumpStartY = actor.y;
+      actor.targetX = tx;
+      actor.targetY = nextLedge.screenY;
+      actor.ledgeId = nextLedge.id;
+      actor.jumpT = 0;
+      actor.jumpDur = isWakamo ? 0.58 : 0.68;
+      actor.facing = tx >= actor.x ? 1 : -1;
+      actor.walking = false;
+    } else {
+      actor.targetX = tx;
+      actor.targetY = nextLedge.screenY;
+      actor.facing = tx >= actor.x ? 1 : -1;
+      actor.walking = Math.abs(tx - actor.x) > 12;
+    }
+
+    actor.nextWanderAt = nowSec + (isWakamo ? 4.2 + Math.random() * 4.5 : 5.8 + Math.random() * 5.5);
+  }
+
+  function initRenderer(targetCanvas) {
     if (renderer) return true;
+    canvasEl = targetCanvas;
+    if (!canvasEl) return false;
+
     try {
       renderer = new THREE.WebGLRenderer({
+        canvas: canvasEl,
         antialias: config.quality !== "low",
         alpha: true,
         powerPreference: "high-performance"
       });
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.08;
+      renderer.toneMappingExposure = 1.1;
       renderer.setPixelRatio(getTargetDpr());
+      renderer.setSize(vw, vh, false);
 
       scene = new THREE.Scene();
 
-      camera = new THREE.PerspectiveCamera(34, 1.4, 0.1, 40);
-      camera.position.set(0, 1.25, 4.35);
-      camera.lookAt(0, 0.82, 0);
+      // Pixel-exact OrthographicCamera: X = 0..vw (left->right), Y = 0..vh (bottom->top)
+      camera = new THREE.OrthographicCamera(0, vw, vh, 0, -400, 400);
+      camera.position.set(0, 0, 220);
+      camera.lookAt(0, 0, 0);
 
-      // Lighting: cozy warm lantern + cool winter sky fill
-      ambientLight = new THREE.HemisphereLight(0xcbe5ff, 0x263147, 1.25);
+      ambientLight = new THREE.HemisphereLight(0xd8ecff, 0x2d3a55, 1.35);
       scene.add(ambientLight);
 
-      const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.35);
-      keyLight.position.set(2.4, 4.2, 3.6);
+      const keyLight = new THREE.DirectionalLight(0xfff3dc, 1.35);
+      keyLight.position.set(180, 340, 280);
       scene.add(keyLight);
 
-      const rimLight = new THREE.DirectionalLight(0x88ccff, 0.75);
-      rimLight.position.set(-2.8, 2.4, -2.5);
+      const rimLight = new THREE.DirectionalLight(0x88ccff, 0.72);
+      rimLight.position.set(-220, 180, -160);
       scene.add(rimLight);
 
-      warmLight = new THREE.PointLight(0xffb85c, 1.2, 7.5);
-      warmLight.position.set(0, 1.6, 1.4);
+      warmLight = new THREE.PointLight(0xffbe66, 0.9, 900);
+      warmLight.position.set(vw * 0.5, vh * 0.5, 220);
       scene.add(warmLight);
 
-      buildWinterDiorama();
+      // Tiny transparent 3D Christmas tree tucked in bottom-left corner (zero frame!)
+      cornerTree = createMiniCornerTree();
+      scene.add(cornerTree);
+
+      scanLedges();
       loadMascotModels();
 
-      // Pointer listeners for cursor tracking & mascot click
       window.addEventListener("mousemove", onGlobalMouseMove, { passive: true });
-      renderer.domElement.addEventListener("click", onCanvasClick);
+      window.addEventListener("pointerdown", onGlobalPointerDown, { passive: true });
       window.addEventListener("resize", handleResize, { passive: true });
+      window.addEventListener("scroll", () => scanLedges(), { passive: true });
 
       startLoop();
       return true;
     } catch (err) {
-      console.warn("WebGL unavailable, falling back to 2D mascot view:", err);
+      console.warn("WebGL unavailable for roaming mascots:", err);
       webglAvailable = false;
       return false;
     }
-  }
-
-  function buildWinterDiorama() {
-    dioramaGroup = new THREE.Group();
-
-    // Snowy circular winter platform
-    const snowFloor = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.95, 2.08, 0.16, 32),
-      new THREE.MeshStandardMaterial({ color: 0xeaf4ff, roughness: 0.88, metalness: 0.02 })
-    );
-    snowFloor.position.y = -0.08;
-    dioramaGroup.add(snowFloor);
-
-    // Subtle wooden windowsill rim under the snow
-    const woodBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.08, 2.12, 0.1, 32),
-      new THREE.MeshStandardMaterial({ color: 0x4b3428, roughness: 0.8 })
-    );
-    woodBase.position.y = -0.2;
-    dioramaGroup.add(woodBase);
-
-    // Christmas Tree in back-center
-    treeObj = createChristmasTree();
-    treeObj.position.set(0, 0, -0.82);
-    treeObj.scale.setScalar(0.95);
-    dioramaGroup.add(treeObj);
-
-    // Gift boxes near tree
-    const gift1 = createGiftBox(0xc93b4b, 0xf2be63, 0.30);
-    gift1.position.set(-0.46, 0, -0.52);
-    gift1.rotation.y = 0.4;
-    dioramaGroup.add(gift1);
-
-    const gift2 = createGiftBox(0x227c63, 0xfff2c6, 0.24);
-    gift2.position.set(0.45, 0, -0.56);
-    gift2.rotation.y = -0.35;
-    dioramaGroup.add(gift2);
-
-    // 3D Snow particles inside diorama
-    const count = 90;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 4.4;
-      positions[i * 3 + 1] = Math.random() * 2.8;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 3.0;
-    }
-    const snowGeo = new THREE.BufferGeometry();
-    snowGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    const snowMat = new THREE.PointsMaterial({
-      color: 0xffffff,
-      size: 0.048,
-      transparent: true,
-      opacity: 0.78
-    });
-    snowPoints = new THREE.Points(snowGeo, snowMat);
-    dioramaGroup.add(snowPoints);
-
-    scene.add(dioramaGroup);
   }
 
   function loadTexture(loader, url) {
@@ -471,7 +514,7 @@ export function createMascotEngine({ controller, onMascotClick }) {
     const gltfLoader = new GLTFLoader();
     const texLoader = new THREE.TextureLoader();
 
-    // 1. Load Zhongli Chibi
+    // 1. Zhongli Chibi
     try {
       const zGltf = await gltfLoader.loadAsync("./assets/models/zhongli/zhongli.glb");
       const zGroup = new THREE.Group();
@@ -489,12 +532,8 @@ export function createMascotEngine({ controller, onMascotClick }) {
               roughness: 0.68,
               metalness: 0.05
             });
-            if (texUrl) {
-              mat.map = loadTexture(texLoader, texUrl);
-            } else {
-              // Subtle warm dark brown/gold fallback for unmapped detail sub-materials
-              mat.color.setHex(m.name === "Material.004" ? 0x3b2c26 : 0xcfa45a);
-            }
+            if (texUrl) mat.map = loadTexture(texLoader, texUrl);
+            else mat.color.setHex(m.name === "Material.004" ? 0x3b2c26 : 0xcfa45a);
             applyProceduralRigShader(mat, actors.zhongli.uniforms);
             return mat;
           });
@@ -503,39 +542,33 @@ export function createMascotEngine({ controller, onMascotClick }) {
         }
       });
 
-      zModel.rotation.y = Math.PI;
+      zModel.rotation.y = Math.PI; // Face forward!
       zGroup.add(zModel);
 
-      // Santa Hat for Zhongli Chibi (chibi head is wide & adorable)
-      const zHat = createSantaHat(1.06);
+      const zHat = createSantaHat(1.04);
       zHat.position.set(0.02, 1.44, 0.04);
       zHat.rotation.z = -0.14;
       zGroup.add(zHat);
       actors.zhongli.santaHat = zHat;
 
-      // Hot Cocoa Prop beside Zhongli
       const zCocoa = createHotCocoaProp();
-      zCocoa.position.set(0.46, 0.56, 0.34);
+      zCocoa.position.set(0.52, 0.48, 0.25);
       zGroup.add(zCocoa);
       actors.zhongli.cocoaProp = zCocoa;
 
-      // Gift Box beside Zhongli
       const zGift = createGiftBox(0xd49a3a, 0xc93b4b, 0.28);
-      zGift.position.set(-0.48, 0, 0.35);
+      zGift.position.set(-0.52, 0, 0.25);
       zGroup.add(zGift);
       actors.zhongli.giftProp = zGift;
 
-      zGroup.position.set(actors.zhongli.baseX, 0, 0.25);
-      zGroup.rotation.y = 0.22;
       scene.add(zGroup);
-
       actors.zhongli.group = zGroup;
       actors.zhongli.model = zModel;
     } catch (err) {
       console.warn("Failed to load Zhongli GLB:", err);
     }
 
-    // 2. Load Wakamo
+    // 2. Wakamo
     try {
       const wGltf = await gltfLoader.loadAsync("./assets/models/wakamo/wakamo.glb");
       const wGroup = new THREE.Group();
@@ -546,8 +579,6 @@ export function createMascotEngine({ controller, onMascotClick }) {
         if (obj.isMesh) {
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           const matName = mats[0]?.name || "";
-
-          // Hide Mask_Toggle (Tr 1.0 in original MTL) so Wakamo's cute face is visible
           if (matName === "Mask_Toggle" || obj.name.includes("Mask")) {
             obj.visible = false;
             return;
@@ -568,11 +599,8 @@ export function createMascotEngine({ controller, onMascotClick }) {
               alphaTest: isMouth ? 0.35 : (isTrans ? 0.15 : 0),
               side: isTrans ? THREE.DoubleSide : THREE.FrontSide
             });
-            if (texUrl) {
-              mat.map = loadTexture(texLoader, texUrl);
-            }
+            if (texUrl) mat.map = loadTexture(texLoader, texUrl);
             if (isMouth) {
-              // Ensure mouth decal sits cleanly over face without dark backing
               mat.polygonOffset = true;
               mat.polygonOffsetFactor = -2;
             }
@@ -593,29 +621,23 @@ export function createMascotEngine({ controller, onMascotClick }) {
 
       wGroup.add(wModel);
 
-      // Santa Hat for Wakamo (tucked neatly on crown below halo, between fox ears)
       const wHat = createSantaHat(0.56);
       wHat.position.set(0.03, 1.38, 0.05);
       wHat.rotation.z = -0.18;
       wGroup.add(wHat);
       actors.wakamo.santaHat = wHat;
 
-      // Hot Cocoa Prop
       const wCocoa = createHotCocoaProp();
-      wCocoa.position.set(-0.42, 0.62, 0.32);
+      wCocoa.position.set(-0.46, 0.56, 0.25);
       wGroup.add(wCocoa);
       actors.wakamo.cocoaProp = wCocoa;
 
-      // Gift Box
       const wGift = createGiftBox(0xe05260, 0xfff0c2, 0.26);
-      wGift.position.set(0.45, 0, 0.34);
+      wGift.position.set(0.48, 0, 0.25);
       wGroup.add(wGift);
       actors.wakamo.giftProp = wGift;
 
-      wGroup.position.set(actors.wakamo.baseX, 0, 0.25);
-      wGroup.rotation.y = -0.22;
       scene.add(wGroup);
-
       actors.wakamo.group = wGroup;
       actors.wakamo.model = wModel;
     } catch (err) {
@@ -623,72 +645,89 @@ export function createMascotEngine({ controller, onMascotClick }) {
     }
 
     isLoaded = true;
+    scanLedges();
+    // Place Zhongli on top border of the first visible card (if any) and Wakamo on the bottom floor!
+    if (ledges.length > 1) {
+      const topCard = ledges[1];
+      actors.zhongli.ledgeId = topCard.id;
+      actors.zhongli.x = topCard.maxX - 75;
+      actors.zhongli.y = topCard.screenY;
+      actors.zhongli.targetX = actors.zhongli.x;
+      actors.zhongli.targetY = topCard.screenY;
+    }
+    actors.wakamo.ledgeId = "floor";
+    actors.wakamo.x = Math.min(vw - 120, vw * 0.82);
+    actors.wakamo.y = vh - 2;
+    actors.wakamo.targetX = actors.wakamo.x;
+    actors.wakamo.targetY = vh - 2;
+
     syncVisibilityAndLayout();
   }
 
   function onGlobalMouseMove(e) {
-    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    mousePx.x = e.clientX;
+    mousePx.y = e.clientY;
   }
 
-  function onCanvasClick(e) {
-    if (!renderer || !camera || !scene) return;
-    const rect = renderer.domElement.getBoundingClientRect();
-    const clickPos = new THREE.Vector2(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1
+  function onGlobalPointerDown(e) {
+    if (!renderer || !camera || !scene || config.mascotMode === "hidden" || config.focusMode || config.minimized) return;
+    // Never steal clicks from interactive UI elements
+    const interactive = e.target?.closest?.("a, button, input, select, textarea, label, dialog, summary");
+    if (interactive) return;
+
+    const ndc = new THREE.Vector2(
+      (e.clientX / vw) * 2 - 1,
+      -(e.clientY / vh) * 2 + 1
     );
-    raycaster.setFromCamera(clickPos, camera);
+    raycaster.setFromCamera(ndc, camera);
     const targets = [];
     if (actors.zhongli.group?.visible) targets.push(actors.zhongli.group);
     if (actors.wakamo.group?.visible) targets.push(actors.wakamo.group);
 
     const hits = raycaster.intersectObjects(targets, true);
-    let hitId = null;
     if (hits.length > 0) {
       let cur = hits[0].object;
       while (cur) {
         if (cur.userData?.mascotId) {
-          hitId = cur.userData.mascotId;
-          break;
+          onMascotClick?.(cur.userData.mascotId);
+          return;
         }
         cur = cur.parent;
       }
     }
-    if (!hitId) {
-      // Fallback: left half -> zhongli, right half -> wakamo (if both visible)
-      if (config.mascotMode === "zhongli") hitId = "zhongli";
-      else if (config.mascotMode === "wakamo") hitId = "wakamo";
-      else hitId = clickPos.x < 0 ? "zhongli" : "wakamo";
-    }
-    onMascotClick?.(hitId);
   }
 
   function handleResize() {
-    if (!renderer || !camera || !currentMountEl) return;
-    const w = currentMountEl.clientWidth || 320;
-    const h = currentMountEl.clientHeight || 260;
-    camera.aspect = w / h;
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    if (!renderer || !camera) return;
+    camera.left = 0;
+    camera.right = vw;
+    camera.top = vh;
+    camera.bottom = 0;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(getTargetDpr());
-    renderer.setSize(w, h, false);
+    renderer.setSize(vw, vh, false);
+    scanLedges();
+    syncVisibilityAndLayout();
   }
 
   function syncVisibilityAndLayout() {
     if (!scene) return;
-    const showZ = config.mascotMode === "both" || config.mascotMode === "zhongli";
-    const showW = config.mascotMode === "both" || config.mascotMode === "wakamo";
+    const hideAll = config.mascotMode === "hidden" || config.focusMode || config.minimized;
+    const showZ = !hideAll && (config.mascotMode === "both" || config.mascotMode === "zhongli");
+    const showW = !hideAll && (config.mascotMode === "both" || config.mascotMode === "wakamo");
+    const s = charScalePx();
 
     if (actors.zhongli.group) {
       actors.zhongli.group.visible = showZ;
-      actors.zhongli.baseX = showW ? -0.74 : 0;
+      actors.zhongli.group.scale.setScalar(s);
     }
     if (actors.wakamo.group) {
       actors.wakamo.group.visible = showW;
-      actors.wakamo.baseX = showZ ? 0.74 : 0;
+      actors.wakamo.group.scale.setScalar(s);
     }
 
-    // Christmas accessories
     const acc = config.isChristmas ? config.accessory : "none";
     for (const id of ["zhongli", "wakamo"]) {
       const a = actors[id];
@@ -697,155 +736,150 @@ export function createMascotEngine({ controller, onMascotClick }) {
       if (a.giftProp) a.giftProp.visible = acc === "gift";
     }
 
-    // Diorama elements
-    if (treeObj) treeObj.visible = config.isChristmas && isHubStage;
-    if (snowPoints) snowPoints.visible = config.isChristmas && !config.focusMode;
-
-    // Camera framing: wider in Hub Window so Santa hats & speech bubble have breathing room
-    if (camera) {
-      if (isHubStage) {
-        camera.position.set(0, 1.24, showZ && showW ? 4.75 : 3.85);
-        camera.lookAt(0, 0.92, 0);
-      } else {
-        camera.position.set(0, 1.18, showZ && showW ? 4.45 : 3.4);
-        camera.lookAt(0, 0.88, 0);
-      }
+    if (cornerTree) {
+      cornerTree.visible = config.isChristmas && !config.focusMode && vw >= 768;
+      cornerTree.scale.setScalar(48);
+      cornerTree.position.set(44, 2, -30);
     }
 
-    // Adjust ambient light for Light vs Dark mode
     if (ambientLight && warmLight) {
-      ambientLight.intensity = config.isDark ? 1.25 : 1.55;
-      warmLight.intensity = config.isDark ? 1.3 : 0.8;
-    }
-  }
-
-  function mountTo(containerEl, hubMode = true) {
-    if (!containerEl) return;
-    isHubStage = hubMode;
-    currentMountEl = containerEl;
-
-    if (!webglAvailable) {
-      containerEl.innerHTML = `
-        <div class="mascot-fallback-view">
-          <strong>Zhongli &amp; Wakamo</strong>
-          <span>Chế độ nhẹ (WebGL không khả dụng trên thiết bị này)</span>
-        </div>`;
-      return;
+      ambientLight.intensity = config.isDark ? 1.3 : 1.55;
+      warmLight.intensity = config.isDark ? 1.0 : 0.65;
     }
 
-    if (!initRenderer()) {
-      mountTo(containerEl, hubMode);
-      return;
+    if (canvasEl) {
+      canvasEl.style.opacity = hideAll && !(cornerTree?.visible) ? "0" : "1";
     }
-
-    if (renderer.domElement.parentNode !== containerEl) {
-      containerEl.innerHTML = "";
-      containerEl.appendChild(renderer.domElement);
-    }
-
-    syncVisibilityAndLayout();
-    handleResize();
   }
 
   function animateActor(id, t, dt) {
     const a = actors[id];
     if (!a.group || !a.group.visible) return;
-    const ctrlState = controller?.getState(id) || { state: "idle", targetX: a.baseX };
+    const ctrlState = controller?.getState(id) || { state: "idle" };
     const st = ctrlState.state || "idle";
     const isWakamo = id === "wakamo";
-    const energy = isWakamo ? 1.22 : 0.82; // Wakamo is bouncier; Zhongli is calmer
-    const phaseOffset = isWakamo ? 1.7 : 0;
+    const energy = isWakamo ? 1.2 : 0.85;
+    const phaseOffset = isWakamo ? 1.8 : 0;
+    const s = charScalePx();
 
-    // Smooth horizontal wander toward targetX (or baseX when single mascot)
-    const desiredX = config.mascotMode === "both"
-      ? (st === "walking" && typeof ctrlState.targetX === "number" ? ctrlState.targetX : a.baseX)
-      : 0;
-    a.curX += (desiredX - a.curX) * Math.min(1, dt * 2.4);
-    a.group.position.x = a.curX;
+    // Autonomous roaming along web ledges when idle / walking
+    const canRoam = st === "idle" || st === "walking" || st === "playing_snow";
+    if (canRoam && !a.jumping && t >= a.nextWanderAt) {
+      pickNextRoamTarget(a, t);
+    }
 
-    // Target procedural parameters
+    // Update position (parabolic hop OR smooth walk along ledge)
+    let hopArcPx = 0;
+    if (a.jumping) {
+      a.jumpT += dt / a.jumpDur;
+      if (a.jumpT >= 1) {
+        a.jumpT = 1;
+        a.jumping = false;
+        a.x = a.targetX;
+        a.y = a.targetY;
+      } else {
+        const p = a.jumpT;
+        const ease = p * p * (3 - 2 * p);
+        a.x = a.jumpStartX + (a.targetX - a.jumpStartX) * ease;
+        a.y = a.jumpStartY + (a.targetY - a.jumpStartY) * ease;
+        // Parabolic upward arc in pixels
+        hopArcPx = Math.sin(p * Math.PI) * 68;
+      }
+    } else if (a.walking) {
+      const dx = a.targetX - a.x;
+      const speed = isWakamo ? 95 : 68; // Wakamo trots faster; Zhongli strolls calmly
+      if (Math.abs(dx) <= speed * dt + 2) {
+        a.x = a.targetX;
+        a.walking = false;
+      } else {
+        a.x += Math.sign(dx) * speed * dt;
+        a.facing = Math.sign(dx);
+      }
+    }
+
+    // Map CSS screen coords -> Orthographic world coords (bottom-up Y)
+    const worldX = a.x;
+    const worldY = vh - a.y + hopArcPx;
+
+    // Look toward mouse cursor relative to character's head
+    const headScreenY = a.y - s * 1.1;
+    const relMouseX = THREE.MathUtils.clamp((mousePx.x - a.x) / 360, -1, 1);
+    const relMouseY = THREE.MathUtils.clamp((mousePx.y - headScreenY) / 300, -1, 1);
+
     let breath = Math.sin(t * (isWakamo ? 2.4 : 1.75) + phaseOffset);
-    let headPitch = 0;
-    let headYaw = THREE.MathUtils.clamp(mouse.x * 0.28, -0.32, 0.32);
+    let headPitch = relMouseY * 0.16;
+    let headYaw = relMouseX * 0.34;
     let headRoll = 0;
     let leanX = 0;
     let twistY = 0;
     let leanZ = 0;
     let squash = 0;
-    let posY = 0;
-    let rotY = config.mascotMode === "both" ? (isWakamo ? -0.22 : 0.22) : 0;
+    let bouncePx = 0;
+    let rotY = a.walking || a.jumping ? a.facing * 0.52 : relMouseX * 0.18;
 
-    switch (st) {
-      case "greeting":
-        headPitch = Math.sin(t * 5.2) * 0.14;
-        headRoll = Math.sin(t * 4.0) * 0.12;
-        leanX = Math.sin(t * 3.8) * 0.16;
-        posY = Math.abs(Math.sin(t * 4.4)) * 0.08 * energy;
-        squash = Math.sin(t * 8.8) * 0.16;
-        break;
-      case "happy":
-        posY = Math.abs(Math.sin(t * 6.5)) * 0.14 * energy;
-        squash = Math.cos(t * 6.5) * 0.22;
-        headPitch = -0.06 + Math.sin(t * 6.5) * 0.1;
-        headRoll = Math.sin(t * 4.5) * 0.14;
-        break;
-      case "celebrating":
-        posY = Math.abs(Math.sin(t * 7.8)) * 0.22 * energy;
-        squash = Math.cos(t * 7.8) * 0.28;
-        twistY = Math.sin(t * 5.2) * 0.35;
-        headRoll = Math.sin(t * 6.4) * 0.18;
-        rotY += Math.sin(t * 4.2) * 0.28;
-        break;
-      case "encouraging":
-        // Warm reassuring nod
-        headPitch = Math.sin(t * 3.4) * 0.16;
-        headRoll = 0.1;
-        leanZ = 0.14;
-        break;
-      case "thinking":
-      case "studying":
-        headRoll = isWakamo ? -0.16 : 0.14;
-        headPitch = 0.08 + Math.sin(t * 1.4) * 0.04;
-        leanZ = 0.1;
-        break;
-      case "walking":
-        posY = Math.abs(Math.sin(t * 6.2)) * 0.07;
-        leanX = Math.sin(t * 6.2) * 0.16;
-        twistY = Math.sin(t * 6.2) * 0.18;
-        headRoll = Math.sin(t * 3.1) * 0.06;
-        break;
-      case "sitting":
-        posY = -0.14;
-        squash = 0.22;
-        headRoll = Math.sin(t * 1.2 + phaseOffset) * 0.08;
-        break;
-      case "sleeping":
-        posY = -0.16;
-        squash = 0.28;
-        breath = Math.sin(t * 1.05 + phaseOffset) * 1.3;
-        headPitch = 0.26 + Math.sin(t * 1.05) * 0.05;
-        headYaw = 0;
-        headRoll = isWakamo ? 0.18 : -0.16;
-        break;
-      case "playing_snow":
-        headPitch = -0.18 + Math.sin(t * 2.2) * 0.08;
-        headYaw = Math.sin(t * 1.8) * 0.32;
-        posY = Math.abs(Math.sin(t * 4.2)) * 0.06;
-        break;
-      case "interacting":
-        posY = Math.abs(Math.sin(t * 5.8)) * 0.11;
-        headRoll = Math.sin(t * 5.8) * 0.16;
-        twistY = Math.sin(t * 5.8) * 0.2;
-        break;
-      default: // idle
-        headPitch = THREE.MathUtils.clamp(-mouse.y * 0.14, -0.16, 0.16) + Math.sin(t * 1.1 + phaseOffset) * 0.03;
-        headRoll = Math.sin(t * 0.9 + phaseOffset) * 0.055;
-        leanX = Math.sin(t * 0.8 + phaseOffset) * 0.04;
-        break;
+    if (a.jumping) {
+      squash = a.jumpT < 0.25 ? -0.26 : a.jumpT > 0.8 ? 0.26 : -0.1;
+      headPitch = -0.14;
+    } else if (a.walking) {
+      bouncePx = Math.abs(Math.sin(t * (isWakamo ? 9.5 : 7.2))) * 7;
+      leanX = Math.sin(t * (isWakamo ? 9.5 : 7.2)) * 0.18;
+      twistY = Math.sin(t * (isWakamo ? 9.5 : 7.2)) * 0.22;
+      headRoll = Math.sin(t * 4.2) * 0.07;
+    } else {
+      switch (st) {
+        case "greeting":
+          bouncePx = Math.abs(Math.sin(t * 5.0)) * 9 * energy;
+          headPitch = Math.sin(t * 5.2) * 0.14;
+          headRoll = Math.sin(t * 4.0) * 0.14;
+          squash = Math.sin(t * 9.0) * 0.16;
+          break;
+        case "happy":
+          bouncePx = Math.abs(Math.sin(t * 6.8)) * 14 * energy;
+          squash = Math.cos(t * 6.8) * 0.22;
+          headRoll = Math.sin(t * 4.5) * 0.14;
+          break;
+        case "celebrating":
+          bouncePx = Math.abs(Math.sin(t * 8.0)) * 20 * energy;
+          squash = Math.cos(t * 8.0) * 0.28;
+          rotY = Math.sin(t * 5.0) * 0.65;
+          headRoll = Math.sin(t * 6.4) * 0.18;
+          break;
+        case "encouraging":
+          headPitch = Math.sin(t * 3.4) * 0.16;
+          headRoll = 0.12;
+          leanZ = 0.14;
+          break;
+        case "thinking":
+        case "studying":
+          headRoll = isWakamo ? -0.16 : 0.14;
+          headPitch = 0.1;
+          break;
+        case "sitting":
+          bouncePx = -8;
+          squash = 0.22;
+          headRoll = Math.sin(t * 1.2 + phaseOffset) * 0.08;
+          break;
+        case "sleeping":
+          bouncePx = -10;
+          squash = 0.28;
+          breath = Math.sin(t * 1.05 + phaseOffset) * 1.3;
+          headPitch = 0.26 + Math.sin(t * 1.05) * 0.05;
+          headYaw = 0;
+          headRoll = isWakamo ? 0.18 : -0.16;
+          break;
+        case "interacting":
+          bouncePx = Math.abs(Math.sin(t * 6.2)) * 12;
+          headRoll = Math.sin(t * 6.2) * 0.18;
+          twistY = Math.sin(t * 6.2) * 0.24;
+          break;
+        default:
+          headRoll = Math.sin(t * 0.9 + phaseOffset) * 0.055;
+          leanX = Math.sin(t * 0.8 + phaseOffset) * 0.04;
+          break;
+      }
     }
 
-    // Smooth interpolation into shader uniforms
-    const lerpK = Math.min(1, dt * 6.5);
+    const lerpK = Math.min(1, dt * 7.5);
     a.uniforms.uBreath.value = breath;
     a.uniforms.uHeadRot.value.x += (headPitch - a.uniforms.uHeadRot.value.x) * lerpK;
     a.uniforms.uHeadRot.value.y += (headYaw - a.uniforms.uHeadRot.value.y) * lerpK;
@@ -855,17 +889,15 @@ export function createMascotEngine({ controller, onMascotClick }) {
     a.uniforms.uBodyLean.value.z += (leanZ - a.uniforms.uBodyLean.value.z) * lerpK;
     a.uniforms.uSquash.value += (squash - a.uniforms.uSquash.value) * lerpK;
 
-    a.group.position.y += (posY - a.group.position.y) * lerpK;
+    a.group.position.set(worldX, worldY + bouncePx, isWakamo ? 20 : 10);
     a.group.rotation.y += (rotY - a.group.rotation.y) * lerpK;
 
-    // Sync Santa Hat with head tilt/nod so it sits naturally
     if (a.santaHat && a.santaHat.visible) {
       a.santaHat.rotation.x = a.uniforms.uHeadRot.value.x * 0.7;
       a.santaHat.rotation.y = a.uniforms.uHeadRot.value.y * 0.7;
-      a.santaHat.rotation.z = (isWakamo ? -0.22 : -0.14) + a.uniforms.uHeadRot.value.z * 0.8;
+      a.santaHat.rotation.z = (isWakamo ? -0.18 : -0.14) + a.uniforms.uHeadRot.value.z * 0.8;
     }
 
-    // Animate hot cocoa steam puffs
     if (a.cocoaProp?.visible && a.cocoaProp.userData.steamGroup) {
       a.cocoaProp.userData.steamGroup.children.forEach((puff) => {
         const p = (t * 0.8 + puff.userData.phase) % 1;
@@ -876,7 +908,6 @@ export function createMascotEngine({ controller, onMascotClick }) {
       });
     }
 
-    // Wakamo independent sub-meshes: Halo float/glow + Natural Eyes Blink
     if (isWakamo) {
       if (a.haloMesh) {
         a.haloMesh.position.y = Math.sin(t * 2.6) * 0.024;
@@ -898,63 +929,54 @@ export function createMascotEngine({ controller, onMascotClick }) {
     }
   }
 
-  function animateDiorama(t, dt) {
-    if (treeObj?.visible) {
-      if (treeObj.userData.star) {
-        treeObj.userData.star.rotation.y = t * 0.9;
-        treeObj.userData.star.scale.setScalar(0.95 + Math.sin(t * 3.1) * 0.08);
-      }
-      if (treeObj.userData.ornaments) {
-        treeObj.userData.ornaments.forEach((ball) => {
-          ball.material.emissiveIntensity = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.6 + ball.userData.phase));
-        });
-      }
-    }
-
-    if (snowPoints?.visible) {
-      const posAttr = snowPoints.geometry.attributes.position;
-      for (let i = 0; i < posAttr.count; i++) {
-        let y = posAttr.getY(i) - dt * 0.36;
-        let x = posAttr.getX(i) + Math.sin(t + i) * dt * 0.12;
-        if (y < 0) {
-          y = 2.6;
-          x = (Math.random() - 0.5) * 4.4;
-        }
-        posAttr.setXY(i, x, y);
-      }
-      posAttr.needsUpdate = true;
-    }
-  }
-
   function renderFrame() {
     rafId = requestAnimationFrame(renderFrame);
 
-    // Pause GPU work when hidden, minimized, paused, or hidden mode
-    const shouldSkip =
-      document.hidden ||
-      config.paused ||
-      config.mascotMode === "hidden" ||
-      (!isHubStage && config.minimized) ||
-      !renderer ||
-      !currentMountEl;
+    const hideAll = config.mascotMode === "hidden" || config.focusMode || config.minimized;
+    const shouldSkip = document.hidden || config.paused || (hideAll && !cornerTree?.visible) || !renderer;
 
     if (shouldSkip) {
-      clock.getDelta(); // keep delta clean
+      clock.getDelta();
       return;
     }
 
     const dt = Math.min(0.05, clock.getDelta());
     const t = clock.elapsedTime;
 
+    // Rescan DOM ledges every 1.2s in case layout changed
+    if (t - lastLedgeScan > 1.2) {
+      lastLedgeScan = t;
+      scanLedges();
+    }
+
     if (isLoaded) {
       animateActor("zhongli", t, dt);
       animateActor("wakamo", t, dt);
     }
-    animateDiorama(t, dt);
+
+    if (cornerTree?.visible) {
+      if (cornerTree.userData.star) {
+        cornerTree.userData.star.rotation.y = t * 0.9;
+        cornerTree.userData.star.scale.setScalar(0.95 + Math.sin(t * 3.1) * 0.08);
+      }
+      if (cornerTree.userData.ornaments) {
+        cornerTree.userData.ornaments.forEach((ball) => {
+          ball.material.emissiveIntensity = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.6 + ball.userData.phase));
+        });
+      }
+    }
 
     renderer.render(scene, camera);
 
-    // FPS tracking
+    // Report live screen positions so speech bubbles follow mascots anywhere on the page!
+    if (onPositionsUpdate) {
+      const s = charScalePx();
+      onPositionsUpdate({
+        zhongli: { x: actors.zhongli.x, topY: actors.zhongli.y - s * 1.68, visible: Boolean(actors.zhongli.group?.visible) },
+        wakamo: { x: actors.wakamo.x, topY: actors.wakamo.y - s * 1.76, visible: Boolean(actors.wakamo.group?.visible) }
+      });
+    }
+
     fpsFrames++;
     const now = performance.now();
     if (now - fpsLastCheck >= 1000) {
@@ -970,16 +992,23 @@ export function createMascotEngine({ controller, onMascotClick }) {
     rafId = requestAnimationFrame(renderFrame);
   }
 
+  function mountOverlay(targetCanvas) {
+    if (!webglAvailable) return;
+    if (!renderer) initRenderer(targetCanvas);
+    scanLedges();
+    syncVisibilityAndLayout();
+  }
+
   function configure(next = {}) {
     config = { ...config, ...next };
+    scanLedges();
     syncVisibilityAndLayout();
-    handleResize();
   }
 
   return {
-    mountTo,
+    mountOverlay,
     configure,
-    handleResize,
+    rescanLedges: scanLedges,
     getPerfStats: () => ({
       fps: currentFps,
       webglAvailable,
@@ -990,11 +1019,9 @@ export function createMascotEngine({ controller, onMascotClick }) {
     destroy() {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("mousemove", onGlobalMouseMove);
+      window.removeEventListener("pointerdown", onGlobalPointerDown);
       window.removeEventListener("resize", handleResize);
-      if (renderer) {
-        renderer.domElement.removeEventListener("click", onCanvasClick);
-        renderer.dispose();
-      }
+      if (renderer) renderer.dispose();
     }
   };
 }
