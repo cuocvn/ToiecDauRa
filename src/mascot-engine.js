@@ -242,7 +242,7 @@ function createMiniCornerTree() {
   return tree;
 }
 
-export function createMascotEngine({ controller, onMascotClick, onPositionsUpdate }) {
+export function createMascotEngine({ controller, onMascotClick, onMascotDrag, onPositionsUpdate }) {
   let canvasEl = null;
   let renderer = null;
   let scene = null;
@@ -313,7 +313,13 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
       jumpDur: 0.65,
       facing: 1, // 1 right, -1 left, 0 front
       nextWanderAt: 3.5,
-      walking: false
+      walking: false,
+      dragging: false,
+      falling: false,
+      vx: 0,
+      vy: 0,
+      dragTilt: 0,
+      landSquash: 0
     },
     wakamo: {
       id: "wakamo",
@@ -338,8 +344,27 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
       facing: -1,
       nextWanderAt: 2.2,
       walking: false,
+      dragging: false,
+      falling: false,
+      vx: 0,
+      vy: 0,
+      dragTilt: 0,
+      landSquash: 0,
       nextBlinkAt: 2.5
     }
+  };
+
+  // Drag & Drop state
+  const dragState = {
+    activeId: null,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    lastTime: 0,
+    moved: false,
+    notifiedDrag: false
   };
 
   function getTargetDpr() {
@@ -351,43 +376,63 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
   }
 
   /**
-   * Scan visible DOM surfaces (bottom floor, topbar edge, visible .card top borders)
-   * so Zhongli & Wakamo can genuinely run along website toolbars & card frames!
+   * Scan every visible functional panel on the page so each panel acts as a walkable platform/road:
+   * - Viewport bottom floor
+   * - Main cards, collapsible panels, daily goal strip, stat boxes, alerts, remarks, reading/question panes
    */
   function scanLedges() {
     const found = [
-      { id: "floor", minX: 95, maxX: Math.max(180, vw - 70), screenY: vh - 2, kind: "floor" }
+      { id: "floor", minX: 90, maxX: Math.max(180, vw - 60), screenY: vh - 2, kind: "floor", autoSafe: true }
     ];
 
-    // On practice / reading views (#original, #variants), ONLY allow the top-most outer toolbar card
-    // and the viewport bottom floor so mascots NEVER step over reading passages or answer options!
-    const selector = config.isPracticeView
-      ? "main#app-root > .card.compact-bar"
-      : "main#app-root > .card, main#app-root > .clean-details";
-    const cards = document.querySelectorAll(selector);
+    const selector = [
+      "main#app-root .card",
+      "main#app-root .clean-details",
+      "main#app-root .daily-goal-strip",
+      "main#app-root .stat-box",
+      "main#app-root .weak-alert",
+      "main#app-root .remarks-box",
+      "main#app-root .passage-pane",
+      "main#app-root .question-pane"
+    ].join(", ");
+
+    const els = document.querySelectorAll(selector);
     let idx = 0;
-    cards.forEach((el) => {
-      if (idx >= (config.isPracticeView ? 1 : 5)) return;
+    els.forEach((el) => {
+      if (idx >= 18) return;
       const r = el.getBoundingClientRect();
-      if (r.width >= 260 && r.top >= 115 && r.top <= vh - 95) {
-        found.push({
-          id: `card-${idx}`,
-          minX: Math.max(45, r.left + 44),
-          maxX: Math.min(vw - 45, r.right - 44),
-          screenY: r.top + 3,
-          kind: "card"
-        });
-        idx++;
-      }
+      if (r.width < 140 || r.height < 36) return;
+      if (r.top < 92 || r.top > vh - 36) return;
+
+      const minX = Math.max(36, r.left + 32);
+      const maxX = Math.min(vw - 36, r.right - 32);
+      if (maxX - minX < 60) return;
+
+      const screenY = Math.round(r.top) + 3;
+      const dup = found.some(l => Math.abs(l.screenY - screenY) < 16 && Math.abs(l.minX - minX) < 35 && Math.abs(l.maxX - maxX) < 35);
+      if (dup) return;
+
+      // On practice views, keep autonomous roaming on outer toolbar/card/floor,
+      // while manual Drag & Drop can still land on ANY functional panel!
+      const isOuter = el.matches("main#app-root > .card.compact-bar") || !config.isPracticeView;
+      found.push({
+        id: `panel-${idx}`,
+        minX,
+        maxX,
+        screenY,
+        kind: "panel",
+        autoSafe: isOuter
+      });
+      idx++;
     });
 
+    found.sort((a, b) => a.screenY - b.screenY);
     ledges = found;
 
-    // Keep stationary actors glued to their current ledge if page scrolled
     for (const id of ["zhongli", "wakamo"]) {
       const a = actors[id];
-      if (!a.jumping) {
-        const cur = ledges.find(l => l.id === a.ledgeId) || ledges[0];
+      if (!a.jumping && !a.dragging && !a.falling) {
+        const cur = ledges.find(l => l.id === a.ledgeId) || ledges.find(l => l.id === "floor") || ledges[0];
         if (cur) {
           a.ledgeId = cur.id;
           a.y = cur.screenY;
@@ -404,14 +449,16 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
     const isWakamo = actor.id === "wakamo";
     const other = actor.id === "wakamo" ? actors.zhongli : actors.wakamo;
 
-    // 55% chance to stroll along current ledge; 45% chance to hop onto another card/floor ledge
-    // (In practice view, stay mostly on floor or top card border to stay calm)
-    const hopChance = config.isPracticeView ? 0.25 : 0.48;
-    let nextLedge = ledges.find(l => l.id === actor.ledgeId) || ledges[0];
+    const autoLedges = ledges.filter(l => l.autoSafe);
+    const pool = autoLedges.length > 0 ? autoLedges : ledges;
+    const hopChance = config.isPracticeView ? 0.25 : 0.45;
+    let nextLedge = ledges.find(l => l.id === actor.ledgeId) || pool[0];
 
-    if (ledges.length > 1 && Math.random() < hopChance) {
-      const candidates = ledges.filter(l => l.id !== actor.ledgeId);
-      nextLedge = candidates[Math.floor(Math.random() * candidates.length)] || ledges[0];
+    if (pool.length > 1 && Math.random() < hopChance) {
+      const candidates = pool.filter(l => l.id !== actor.ledgeId);
+      if (candidates.length > 0) {
+        nextLedge = candidates[Math.floor(Math.random() * candidates.length)];
+      }
     }
 
     // Pick a clean X on that ledge, avoiding overlapping the other mascot too closely
@@ -489,8 +536,10 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
       scanLedges();
       loadMascotModels();
 
-      window.addEventListener("mousemove", onGlobalMouseMove, { passive: true });
-      window.addEventListener("pointerdown", onGlobalPointerDown, { passive: true });
+      window.addEventListener("pointermove", onGlobalPointerMove, { passive: true });
+      window.addEventListener("pointerdown", onGlobalPointerDown);
+      window.addEventListener("pointerup", onGlobalPointerUp, { passive: true });
+      window.addEventListener("pointercancel", onGlobalPointerUp, { passive: true });
       window.addEventListener("resize", handleResize, { passive: true });
       window.addEventListener("scroll", () => scanLedges(), { passive: true });
 
@@ -664,37 +713,133 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
     syncVisibilityAndLayout();
   }
 
-  function onGlobalMouseMove(e) {
-    mousePx.x = e.clientX;
-    mousePx.y = e.clientY;
-  }
-
-  function onGlobalPointerDown(e) {
-    if (!renderer || !camera || !scene || config.mascotMode === "hidden" || config.focusMode || config.minimized) return;
-    // Never steal clicks from interactive UI elements
-    const interactive = e.target?.closest?.("a, button, input, select, textarea, label, dialog, summary");
-    if (interactive) return;
-
-    const ndc = new THREE.Vector2(
-      (e.clientX / vw) * 2 - 1,
-      -(e.clientY / vh) * 2 + 1
-    );
+  function hitTestMascot(clientX, clientY) {
+    if (!renderer || !camera || !scene || config.mascotMode === "hidden" || config.focusMode || config.minimized) {
+      return null;
+    }
+    const ndc = new THREE.Vector2((clientX / vw) * 2 - 1, -(clientY / vh) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const targets = [];
-    if (actors.zhongli.group?.visible) targets.push(actors.zhongli.group);
     if (actors.wakamo.group?.visible) targets.push(actors.wakamo.group);
+    if (actors.zhongli.group?.visible) targets.push(actors.zhongli.group);
 
     const hits = raycaster.intersectObjects(targets, true);
     if (hits.length > 0) {
       let cur = hits[0].object;
       while (cur) {
-        if (cur.userData?.mascotId) {
-          onMascotClick?.(cur.userData.mascotId);
-          return;
-        }
+        if (cur.userData?.mascotId) return cur.userData.mascotId;
         cur = cur.parent;
       }
     }
+
+    // Forgiving 2D screen-space bounding hit fallback for easy grabbing
+    const s = charScalePx();
+    for (const id of ["wakamo", "zhongli"]) {
+      const a = actors[id];
+      if (!a.group?.visible) continue;
+      if (Math.abs(clientX - a.x) <= s * 0.65 && clientY >= a.y - s * 1.75 && clientY <= a.y + 8) {
+        return id;
+      }
+    }
+    return null;
+  }
+
+  function onGlobalPointerDown(e) {
+    if (e.button !== 0) return;
+    const interactive = e.target?.closest?.("a, button, input, select, textarea, label, dialog, summary");
+    if (interactive) return;
+
+    const hitId = hitTestMascot(e.clientX, e.clientY);
+    if (!hitId) return;
+
+    const a = actors[hitId];
+    dragState.activeId = hitId;
+    dragState.pointerId = e.pointerId;
+    dragState.startX = e.clientX;
+    dragState.startY = e.clientY;
+    dragState.lastX = e.clientX;
+    dragState.lastY = e.clientY;
+    dragState.lastTime = performance.now();
+    dragState.moved = false;
+    dragState.notifiedDrag = false;
+
+    a.jumping = false;
+    a.walking = false;
+    a.falling = false;
+    a.vx = 0;
+    a.vy = 0;
+  }
+
+  function onGlobalPointerMove(e) {
+    mousePx.x = e.clientX;
+    mousePx.y = e.clientY;
+
+    if (dragState.activeId) {
+      const a = actors[dragState.activeId];
+      const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+      if (dist >= 6) {
+        dragState.moved = true;
+        if (!a.dragging) {
+          a.dragging = true;
+          document.body.style.userSelect = "none";
+          document.body.style.cursor = "grabbing";
+          if (!dragState.notifiedDrag) {
+            dragState.notifiedDrag = true;
+            onMascotDrag?.(dragState.activeId);
+          }
+        }
+      }
+
+      if (a.dragging) {
+        const now = performance.now();
+        const dt = Math.max(0.008, (now - dragState.lastTime) / 1000);
+        const rawVx = (e.clientX - dragState.lastX) / dt;
+        a.vx = THREE.MathUtils.clamp(a.vx * 0.55 + rawVx * 0.45, -460, 460);
+        a.dragTilt = THREE.MathUtils.clamp(-a.vx / 520, -0.55, 0.55);
+
+        const s = charScalePx();
+        a.x = THREE.MathUtils.clamp(e.clientX, 34, vw - 34);
+        a.y = THREE.MathUtils.clamp(e.clientY + s * 0.85, s * 1.1, vh - 2);
+        a.targetX = a.x;
+        a.targetY = a.y;
+
+        dragState.lastX = e.clientX;
+        dragState.lastY = e.clientY;
+        dragState.lastTime = now;
+      }
+      return;
+    }
+
+    const interactive = e.target?.closest?.("a, button, input, select, textarea, label, dialog, summary");
+    if (!interactive && hitTestMascot(e.clientX, e.clientY)) {
+      if (document.body.style.cursor !== "grab") document.body.style.cursor = "grab";
+    } else if (document.body.style.cursor === "grab") {
+      document.body.style.cursor = "";
+    }
+  }
+
+  function onGlobalPointerUp() {
+    if (!dragState.activeId) return;
+    const id = dragState.activeId;
+    const a = actors[id];
+    const wasDragged = dragState.moved && a.dragging;
+
+    dragState.activeId = null;
+    dragState.pointerId = null;
+    document.body.style.userSelect = "";
+    document.body.style.cursor = "";
+
+    if (!wasDragged) {
+      a.dragging = false;
+      onMascotClick?.(id);
+      return;
+    }
+
+    a.dragging = false;
+    a.falling = true;
+    a.vy = 40;
+    a.vx *= 0.45;
+    scanLedges();
   }
 
   function handleResize() {
@@ -762,15 +907,50 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
     const phaseOffset = isWakamo ? 1.8 : 0;
     const s = charScalePx();
 
-    // Autonomous roaming along web ledges when idle / walking
-    const canRoam = st === "idle" || st === "walking" || st === "playing_snow";
+    // Autonomous roaming along web ledges when idle / walking (paused while dragged or falling)
+    const canRoam = !a.dragging && !a.falling && (st === "idle" || st === "walking" || st === "playing_snow");
     if (canRoam && !a.jumping && t >= a.nextWanderAt) {
       pickNextRoamTarget(a, t);
     }
 
-    // Update position (parabolic hop OR smooth walk along ledge)
+    a.landSquash *= Math.max(0, 1 - dt * 9);
+    if (!a.dragging) a.dragTilt *= Math.max(0, 1 - dt * 8);
+
+    // Update position (dragged OR gravity fall OR parabolic hop OR smooth walk along ledge)
     let hopArcPx = 0;
-    if (a.jumping) {
+    if (a.dragging) {
+      // Driven by pointermove
+    } else if (a.falling) {
+      const prevY = a.y;
+      a.vy += 1650 * dt;
+      a.x = THREE.MathUtils.clamp(a.x + a.vx * dt, 36, vw - 36);
+      a.y += a.vy * dt;
+      a.vx *= Math.max(0, 1 - dt * 2.5);
+
+      let landed = null;
+      for (const l of ledges) {
+        if (a.x >= l.minX - 18 && a.x <= l.maxX + 18 && prevY <= l.screenY + 12 && a.y >= l.screenY) {
+          landed = l;
+          break;
+        }
+      }
+      if (!landed && a.y >= vh - 2) {
+        landed = ledges.find(l => l.id === "floor") || { id: "floor", minX: 40, maxX: vw - 40, screenY: vh - 2 };
+      }
+
+      if (landed) {
+        a.falling = false;
+        a.y = landed.screenY;
+        a.x = THREE.MathUtils.clamp(a.x, landed.minX, landed.maxX);
+        a.targetX = a.x;
+        a.targetY = a.y;
+        a.ledgeId = landed.id;
+        a.vx = 0;
+        a.vy = 0;
+        a.landSquash = 0.55;
+        a.nextWanderAt = t + 3.2 + Math.random() * 3.0;
+      }
+    } else if (a.jumping) {
       a.jumpT += dt / a.jumpDur;
       if (a.jumpT >= 1) {
         a.jumpT = 1;
@@ -817,7 +997,17 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
     let bouncePx = 0;
     let rotY = a.walking || a.jumping ? a.facing * 0.52 : relMouseX * 0.18;
 
-    if (a.jumping) {
+    if (a.dragging) {
+      squash = -0.18 + Math.sin(t * 14) * 0.06;
+      leanX = a.dragTilt * 1.4 + Math.sin(t * 10) * 0.14;
+      headRoll = a.dragTilt * 0.9 + Math.sin(t * 8) * 0.16;
+      twistY = Math.sin(t * 9) * 0.25;
+      rotY = Math.sin(t * 5) * 0.35;
+    } else if (a.falling) {
+      squash = -0.22;
+      headPitch = -0.18;
+      headRoll = Math.sin(t * 12) * 0.14;
+    } else if (a.jumping) {
       squash = a.jumpT < 0.25 ? -0.26 : a.jumpT > 0.8 ? 0.26 : -0.1;
       headPitch = -0.14;
     } else if (a.walking) {
@@ -887,7 +1077,7 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
     a.uniforms.uBodyLean.value.x += (leanX - a.uniforms.uBodyLean.value.x) * lerpK;
     a.uniforms.uBodyLean.value.y += (twistY - a.uniforms.uBodyLean.value.y) * lerpK;
     a.uniforms.uBodyLean.value.z += (leanZ - a.uniforms.uBodyLean.value.z) * lerpK;
-    a.uniforms.uSquash.value += (squash - a.uniforms.uSquash.value) * lerpK;
+    a.uniforms.uSquash.value += (squash + a.landSquash - a.uniforms.uSquash.value) * lerpK;
 
     a.group.position.set(worldX, worldY + bouncePx, isWakamo ? 20 : 10);
     a.group.rotation.y += (rotY - a.group.rotation.y) * lerpK;
@@ -1018,8 +1208,10 @@ export function createMascotEngine({ controller, onMascotClick, onPositionsUpdat
     }),
     destroy() {
       if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener("mousemove", onGlobalMouseMove);
+      window.removeEventListener("pointermove", onGlobalPointerMove);
       window.removeEventListener("pointerdown", onGlobalPointerDown);
+      window.removeEventListener("pointerup", onGlobalPointerUp);
+      window.removeEventListener("pointercancel", onGlobalPointerUp);
       window.removeEventListener("resize", handleResize);
       if (renderer) renderer.dispose();
     }

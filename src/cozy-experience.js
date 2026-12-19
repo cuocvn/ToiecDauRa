@@ -74,6 +74,9 @@ export function createCozyExperience({ store, onThemeChange }) {
     onMascotClick: (mascotId) => {
       mascotController.handleEvent("click_mascot", { mascotId });
     },
+    onMascotDrag: (mascotId) => {
+      mascotController.handleEvent("drag_mascot", { mascotId });
+    },
     onPositionsUpdate: (positions) => {
       if (!activeSpeaker || !roamBubble || !roamBubble.classList.contains("visible")) return;
       const p = positions[activeSpeaker];

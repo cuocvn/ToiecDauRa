@@ -50,6 +50,10 @@ const DIALOGUES = {
       "Đừng tạo áp lực quá — học đều mỗi ngày một ít là bền nhất.",
       "Một tách cacao nóng và 10 câu tiếng Anh, sự kết hợp hoàn hảo đấy."
     ],
+    dragged: [
+      "Ơ kìa, nhẹ tay thôi nhé... Bạn muốn ta ngồi ở góc nào?",
+      "Chuyển chỗ ngồi mới à? Ở đâu ta cũng đồng hành cùng bạn."
+    ],
     idle_tip: [
       "Mẹo nhỏ: Với Part 5, hãy nhìn 4 đáp án trước để đoán loại câu (từ loại / thì / giới từ).",
       "Mẹo nhỏ: Ở Part 7, đọc câu hỏi trước rồi quét từ khóa trong đoạn văn sẽ nhanh hơn nhiều."
@@ -97,6 +101,10 @@ const DIALOGUES = {
       "Bắt được bông tuyết rồi! Chúc bạn học siêu vào nha!",
       "Nào nào, duy trì chuỗi học tập cực đẹp hôm nay nhé! Keep going!",
       "Tớ pha cacao nóng xong rồi nè, cùng ôn bài tiếp thôi!"
+    ],
+    dragged: [
+      "Á!! Nhấc tớ lên rồi!! Thả tớ lên khung kia chơi đi!!",
+      "Weee!! Bay giữa trời tuyết thích quá đi mất!!"
     ],
     idle_tip: [
       "Nghỉ tay một xíu cho mắt thư giãn rồi làm tiếp nhé!",
@@ -263,6 +271,12 @@ export function createMascotController({ onStateChange, onBubble }) {
           setMascotState("wakamo", "celebrating", 3000);
           emitBubble("wakamo", pickRandom(DIALOGUES.wakamo.click), 4400, true);
         }
+        break;
+      }
+      case "drag_mascot": {
+        const who = payload.mascotId || "wakamo";
+        setMascotState(who, "interacting", 2600);
+        emitBubble(who, pickRandom(DIALOGUES[who].dragged), 3200, true);
         break;
       }
       default:
