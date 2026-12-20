@@ -31,7 +31,7 @@ import {
   DARK_THEME_SET
 } from "./cozy-experience.js";
 import { createCloudSync } from "./cloud-sync.js";
-import { createTdcViews } from "./tdc-views.js";
+import { createTdcViews, buildTdcRoadmapHtml } from "./tdc-views.js";
 
 const store = createStore();
 const gongfa = createGongfaStore();
@@ -1657,6 +1657,12 @@ function renderHub() {
         </div>
       </div>
     </section>
+
+    ${buildTdcRoadmapHtml({
+      todayCount: daily.todayCount,
+      dueCount: dueSrsIds.length,
+      weakCount: cultAnalysis.weakUnder80Count
+    })}
 
     <section class="card hub-hero compact-bar" aria-label="Tiến độ chu kỳ hiện tại">
       <div style="flex:1; min-width:240px;">

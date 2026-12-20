@@ -860,3 +860,148 @@ export function createTdcViews({
     }
   };
 }
+
+/**
+ * Compute dynamic countdown to next Jan 12 exam date & build the 3-stage TDC Daily Plan HTML
+ * for the Hub dashboard.
+ */
+export function buildTdcRoadmapHtml({ todayCount = 0, dueCount = 0, weakCount = 0 } = {}) {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Target: upcoming Jan 12 (if today is after Jan 12 of current year, target Jan 12 next year)
+  let examDate = new Date(now.getFullYear(), 0, 12);
+  if (todayStart > examDate) {
+    examDate = new Date(now.getFullYear() + 1, 0, 12);
+  }
+  const daysLeft = Math.max(0, Math.round((examDate - todayStart) / (24 * 60 * 60 * 1000)));
+
+  let stageIdx = 1;
+  let stageTitle = "Chặng 1 · Tam giác ăn điểm dễ (Part 1 · 2 · 5)";
+  let stageGoal = "Mục tiêu chặng: Chắc 60+ câu nền (Part 1: 8/10 · Part 2: 22/30 · Part 5: 32/40)";
+  let dailyTarget = 25;
+  let steps = [
+    {
+      badge: "Bước 1 · 2 phút",
+      title: "Khởi động Game Từ Loại 5 Giây",
+      desc: "Chơi 1 vòng 15 câu phản xạ đuôi từ loại để vào nhịp Part 5 (40 câu TDC).",
+      href: "#vocab",
+      btn: "Chơi Game 5s →"
+    },
+    {
+      badge: `Bước 2 · 20 phút (${Math.min(todayCount, dailyTarget)}/${dailyTarget} câu)`,
+      title: dueCount > 0
+        ? `Ôn ${dueCount} câu đến hạn + cày Part 5 / Part 2`
+        : weakCount > 0
+          ? `Vá ${weakCount} câu yếu <80% + cày Part 5 / Part 2`
+          : "Cày trọng tâm Part 5 (40 câu) & Part 2 (30 câu)",
+      desc: "Làm trước, sai câu nào gắn thẻ Sổ lỗi 10 giây rồi xem giải thích ngay.",
+      href: "#original?section=part-5",
+      btn: "Luyện Part 5 →"
+    },
+    {
+      badge: "Bước 3 · 10 phút",
+      title: "Học 1 bài Trick & Nghe 10 từ Part 1",
+      desc: "Ưu tiên Trick Tầng Hạ–Trung & 10 động từ hành động mô tả tranh Part 1.",
+      href: "#tricks",
+      btn: "Mở Trick & Tips →"
+    }
+  ];
+
+  if (daysLeft <= 6) {
+    stageIdx = 3;
+    stageTitle = "Chặng 3 · Nước rút Thực chiến 120 phút";
+    stageGoal = "Mục tiêu chặng: Giữ vững ≥ 120/200 câu, rèn sức bền 2 tiếng & quét sạch câu sai";
+    dailyTarget = 30;
+    steps = [
+      {
+        badge: "Bước 1 · Thực chiến",
+        title: "Thi thử Full 120p TDC VOL 7 (2 ngày/đề)",
+        desc: "Bấm giờ đúng 10-30-30-30-40-12-48, rèn kỷ luật tối đa 15p cho 40 câu Part 5.",
+        href: "#mock",
+        btn: "Vào phòng thi →"
+      },
+      {
+        badge: `Bước 2 · Quét lỗ hổng (${weakCount} câu yếu)`,
+        title: "Ôn sạch toàn bộ câu sai & câu yếu <80%",
+        desc: "Không học dàn trải kiến thức mới — chỉ vá triệt để câu từng làm sai.",
+        href: "#original",
+        btn: "Ôn câu yếu →"
+      },
+      {
+        badge: "Bước 3 · 5 phút giữ phản xạ",
+        title: "1 vòng Game 5s + lướt Cẩm nang & Trick",
+        desc: "Giữ tinh thần thoải mái, ngủ đủ giấc trước ngày thi 12/01.",
+        href: "#vocab",
+        btn: "Giữ phản xạ 5s →"
+      }
+    ];
+  } else if (daysLeft <= 14) {
+    stageIdx = 2;
+    stageTitle = "Chặng 2 · Tăng tốc Part 6–7 & Nghe Part 3–4";
+    stageGoal = "Mục tiêu chặng: Kéo Part 6 (8/12) + Part 7 (27/48) + Nghe Part 3–4 (27/60)";
+    dailyTarget = 25;
+    steps = [
+      {
+        badge: "Bước 1 · 5 phút",
+        title: "Game 5s + 1 chủ đề từ vựng TDC",
+        desc: "Giữ phản xạ Part 5 và nạp thêm từ vựng Văn phòng / Hợp đồng / Sân bay.",
+        href: "#vocab",
+        btn: "Mở Từ vựng & 5s →"
+      },
+      {
+        badge: `Bước 2 · 20 phút (${Math.min(todayCount, dailyTarget)}/${dailyTarget} câu)`,
+        title: "Luyện quét từ khóa Part 7 & 3 Vùng Nghe Part 3–4",
+        desc: "Đọc câu hỏi trước khi đọc đoạn văn; bật nghe mù Part 3–4 rồi soi bẫy đổi ý.",
+        href: "#original?section=part-7",
+        btn: "Luyện Part 7 →"
+      },
+      {
+        badge: "Bước 3 · 30 phút (2–3 lần/tuần)",
+        title: "Làm Mini Test TDC 50 câu hoặc Full Reading 75p",
+        desc: "Kiểm tra tiến độ so với mốc an toàn 120/200 để biết Part nào cần đẩy thêm.",
+        href: "#mock",
+        btn: "Thi Mini Test →"
+      }
+    ];
+  }
+
+  const countdownLabel = daysLeft === 0
+    ? "🔥 Hôm nay thi 12/01 — Tự tin chiến thắng!"
+    : `⏳ Còn ${daysLeft} ngày tới ngày thi 12/01`;
+
+  return `
+    <section class="card" id="hub-tdc-roadmap" aria-label="Lộ trình ôn thi TDC tới ngày 12/01">
+      <div class="toolbar" style="margin-bottom:0.55rem;">
+        <div>
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.2rem;">
+            <span class="badge badge-jade">${esc(countdownLabel)}</span>
+            <span class="badge">Mục tiêu: ≥ 120/200 TDC VOL 7</span>
+          </div>
+          <h2 style="margin:0; font-size:1.08rem;">🎯 ${esc(stageTitle)}</h2>
+          <p class="muted" style="margin:0.18rem 0 0; font-size:0.84rem;">${esc(stageGoal)}</p>
+        </div>
+        <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+          <span class="badge ${stageIdx === 1 ? "badge-jade" : ""}" style="${stageIdx === 1 ? "font-weight:700;" : "opacity:0.65;"}">Chặng 1 (21–28/12)</span>
+          <span class="badge ${stageIdx === 2 ? "badge-jade" : ""}" style="${stageIdx === 2 ? "font-weight:700;" : "opacity:0.65;"}">Chặng 2 (29/12–05/01)</span>
+          <span class="badge ${stageIdx === 3 ? "badge-jade" : ""}" style="${stageIdx === 3 ? "font-weight:700;" : "opacity:0.65;"}">Chặng 3 (06–12/01)</span>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:0.65rem; margin-top:0.65rem;">
+        ${steps.map(st => `
+          <div style="padding:0.75rem 0.85rem; border-radius:12px; border:1px solid var(--border-subtle); background:rgba(128,128,128,0.06); display:flex; flex-direction:column; justify-content:space-between; gap:0.55rem;">
+            <div>
+              <span class="badge" style="font-size:0.74rem; margin-bottom:0.35rem; display:inline-block;">${esc(st.badge)}</span>
+              <div style="font-weight:700; font-size:0.93rem; margin-bottom:0.2rem;">${esc(st.title)}</div>
+              <div class="muted" style="font-size:0.81rem; line-height:1.45;">${esc(st.desc)}</div>
+            </div>
+            <div>
+              <a href="${st.href}" class="btn btn-secondary btn-sm">${esc(st.btn)}</a>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </section>
+  `;
+}
+
