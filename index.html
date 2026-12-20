@@ -27,8 +27,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "./node_modules/three/build/three.module.js",
-        "three/addons/": "./node_modules/three/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
       }
     }
   </script>
@@ -100,6 +100,13 @@
             <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/>
           </svg>
           <span class="btn-label-hide-sm">Không gian</span>
+        </button>
+
+        <button type="button" class="topbar-icon-btn" id="btn-cloud-sync" title="Đăng nhập Google để đồng bộ tiến độ giữa các thiết bị" aria-label="Đồng bộ đám mây">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          </svg>
+          <span class="btn-label-hide-sm" id="cloud-sync-label">Đăng nhập</span>
         </button>
 
         <label class="sound-toggle" for="global-sound-switch">

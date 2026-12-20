@@ -13,8 +13,8 @@
  * - Zero layout space occupied; never blocks clicks on buttons, links, or questions.
  */
 
-import * as THREE from "../node_modules/three/build/three.module.js";
-import { GLTFLoader } from "../node_modules/three/examples/jsm/loaders/GLTFLoader.js";
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const ZHONGLI_TEX = {
   "acce.001": "./assets/models/zhongli/acce_BaseColor_sRGB.1001.png",

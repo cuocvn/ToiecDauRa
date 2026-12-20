@@ -30,12 +30,14 @@ import {
   getTimeOfDayGreeting,
   DARK_THEME_SET
 } from "./cozy-experience.js";
+import { createCloudSync } from "./cloud-sync.js";
 
 const store = createStore();
 const gongfa = createGongfaStore();
 const router = createRouter();
 const sound = createSoundManager(store);
 let cozy = null;
+let cloudSync = null;
 
 const appRoot = document.getElementById("app-root");
 const soundSwitch = document.getElementById("global-sound-switch");
@@ -227,6 +229,7 @@ async function importAllProgressBackup(file) {
     if (typeof data[PERSONAL_NOTE_KEY] === "string") localStorage.setItem(PERSONAL_NOTE_KEY, data[PERSONAL_NOTE_KEY]);
     store.reloadFromStorage();
     applyTheme(store.getTheme());
+    cloudSync?.schedulePush(100);
     alert("Khôi phục tiến độ tu luyện thành công!");
     renderCurrentRoute();
   } catch (err) {
@@ -1200,6 +1203,7 @@ function renderFormulasView(route) {
   if (noteArea) {
     noteArea.addEventListener("input", () => {
       localStorage.setItem(PERSONAL_NOTE_KEY, noteArea.value);
+      cloudSync?.schedulePush(800);
       if (noteStatus) noteStatus.textContent = "Đã lưu ✓";
     });
   }
@@ -2835,6 +2839,61 @@ async function init() {
 
   store.subscribe(() => {
     if (soundSwitch) soundSwitch.checked = store.getSoundEnabled();
+    cloudSync?.schedulePush(400);
+  });
+
+  window.addEventListener("tanh:gongfa-updated", () => {
+    cloudSync?.schedulePush(400);
+  });
+
+  const cloudSyncBtn = document.getElementById("btn-cloud-sync");
+  const cloudSyncLabel = document.getElementById("cloud-sync-label");
+  cloudSync = createCloudSync({
+    storageKey: STORAGE_KEY,
+    gongfaKey: GONGFA_STORAGE_KEY,
+    noteKey: PERSONAL_NOTE_KEY,
+    onRemoteApplied: () => {
+      store.reloadFromStorage();
+      applyTheme(store.getTheme());
+      if (soundSwitch) soundSwitch.checked = store.getSoundEnabled();
+      renderCurrentRoute();
+    },
+    onStatusChange: (st) => {
+      if (!cloudSyncBtn || !cloudSyncLabel) return;
+      cloudSyncBtn.dataset.syncState = st.state;
+      if (st.state === "signed-out") {
+        cloudSyncLabel.textContent = "Đăng nhập";
+        cloudSyncBtn.title = "Đăng nhập Google để đồng bộ tiến độ giữa mọi thiết bị";
+        cloudSyncBtn.style.borderColor = "";
+      } else if (st.state === "syncing") {
+        cloudSyncLabel.textContent = "Đang lưu...";
+        cloudSyncBtn.title = st.label;
+      } else if (st.state === "synced") {
+        cloudSyncLabel.textContent = "Đã đồng bộ";
+        cloudSyncBtn.title = `Đang đồng bộ: ${st.user?.email || "Google"}\nBấm để đồng bộ ngay hoặc đăng xuất`;
+        cloudSyncBtn.style.borderColor = "var(--accent-jade, #5eead4)";
+      } else {
+        cloudSyncLabel.textContent = "Lỗi sync";
+        cloudSyncBtn.title = `${st.label}${st.error ? ": " + st.error : ""}\nBấm để thử lại`;
+        cloudSyncBtn.style.borderColor = "var(--accent-seal, #e05260)";
+      }
+    }
+  });
+
+  cloudSyncBtn?.addEventListener("click", () => {
+    const user = cloudSync.getUser();
+    if (!user) {
+      cloudSync.signIn();
+      return;
+    }
+    const wantLogout = confirm(
+      `Đang đồng bộ đám mây với tài khoản:\n${user.email || user.displayName || "Google"}\n\n• Bấm OK để ĐĂNG XUẤT\n• Bấm Cancel để giữ đăng nhập & đồng bộ lại ngay`
+    );
+    if (wantLogout) {
+      cloudSync.logout();
+    } else {
+      cloudSync.pushNow();
+    }
   });
 
   router.subscribe(() => {

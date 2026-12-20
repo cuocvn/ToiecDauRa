@@ -1,0 +1,38 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "ToiecDauRa",
+        "supportEmail": "cuoc2004@gmail.com",
+        "authorizedRedirectUris": [
+          "https://toiec-daura-app.firebaseapp.com/__/auth/handler",
+          "https://toiec-daura-app.web.app/__/auth/handler",
+          "http://localhost:3000"
+        ]
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "location": "asia-southeast1"
+  },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "firestore.indexes.json",
+      ".firebaserc",
+      ".gitignore",
+      "**/.*",
+      "**/node_modules/**",
+      "server.mjs",
+      "start-tanh.cmd",
+      "package.json",
+      "package-lock.json",
+      "scripts/**",
+      "reports/**"
+    ]
+  }
+}

@@ -24,6 +24,9 @@ export function createGongfaStore(storage = globalThis.localStorage) {
   function saveAll(data) {
     try {
       storage?.setItem(GONGFA_STORAGE_KEY, JSON.stringify(data));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("tanh:gongfa-updated"));
+      }
     } catch {
       // ignore quota errors
     }

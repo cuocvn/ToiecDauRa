@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: users
+// Document ID: {userId} (must match authenticated Firebase Auth UID)
+// Purpose: Single cloud-sync document per authenticated user for a
+//          personal English learning web application.
+// Fields:
+//   - stateJson: string (required, size <= 900000) - serialized learning state
+//   - gongfaJson: string (required, size <= 100000) - serialized gongfa data
+//   - personalNote: string (required, size <= 50000) - user's personal notes
+//   - updatedAt: int (required, > 0) - client sync timestamp (epoch ms)
+//   - clientId: string (required, 1 <= size <= 64) - sync client identifier
+//   - schemaVersion: int (required, == 1) - sync payload schema version
+//
+// Access Pattern:
+//   - Single-document get/create/update/delete by the owning user only.
+//   - Collection listing (list) is explicitly denied to prevent enumeration.
+//   - All other collections and subcollections are denied by default.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that the document contains all required fields
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Validate the user sync document schema and resource bounds
+    // Used on BOTH create and update to prevent schema/size bypasses
+    function isValidUserSyncDoc(data) {
+      let allowedFields = [
+        'stateJson',
+        'gongfaJson',
+        'personalNote',
+        'updatedAt',
+        'clientId',
+        'schemaVersion'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             data.stateJson is string && data.stateJson.size() <= 900000 &&
+             data.gongfaJson is string && data.gongfaJson.size() <= 100000 &&
+             data.personalNote is string && data.personalNote.size() <= 50000 &&
+             data.updatedAt is int && data.updatedAt > 0 &&
+             data.clientId is string && data.clientId.size() > 0 && data.clientId.size() <= 64 &&
+             data.schemaVersion is int && data.schemaVersion == 1;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Allow single-document reads by the owner only; block collection listing
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      // Allow owner to create or update their sync document with strict schema validation
+      allow create: if isOwner(userId) && isValidUserSyncDoc(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserSyncDoc(request.resource.data);
+
+      // Allow owner to delete/reset their own cloud backup
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny all other collections, subcollections, and documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
