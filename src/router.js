@@ -5,7 +5,7 @@
  * - #variants?section=<sectionId>&q=<variantId>
  */
 
-const VALID_VIEWS = new Set(["hub", "original", "variants", "tricks", "formulas"]);
+const VALID_VIEWS = new Set(["hub", "original", "variants", "mock", "vocab", "tricks", "formulas"]);
 
 export function parseRoute(hashStr = "") {
   const cleaned = String(hashStr || "").replace(/^#\/?/, "");

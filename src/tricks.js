@@ -239,6 +239,57 @@ export const TRICK_TIERS = [
           answer: "B. To inform staff about updating security cards",
           explain: "Đọc ngay dòng Subject 'ID Badge Renewal' → 'ID badge' = 'security cards', 'renewal' = 'updating'. Chọn B trong 5 giây."
         }
+      },
+      {
+        id: "ha-tdc-exam-pacing",
+        partGroup: "part-7",
+        partLabel: "TDC 120 phút",
+        title: "Chiến thuật TDC VOL 7 (10-30-30-30-40-12-48) & Mục tiêu 120/200",
+        tag: "🎯 Chuẩn đầu ra TDC",
+        whatItIs: "Cấu trúc đề ôn chuẩn đầu ra TDC VOL 7 / VOL 9 giữ format 200 câu (45p Nghe + 75p Đọc), nổi bật với 40 câu Part 5, 10 câu Part 1 và 30 câu Part 2.",
+        whereUsed: [
+          "Áp dụng ngay khi làm đề thi thử 120 phút hoặc phân bổ lịch ôn hàng ngày",
+          "Mục tiêu an toàn 120/200 câu: Part 1 (8/10) · Part 2 (20/30) · Part 3 (14/30) · Part 4 (13/30) · Part 5 (30/40) · Part 6 (8/12) · Part 7 (27/48)"
+        ],
+        pairings: [
+          "Ngân sách 75p Reading (TDC): Part 5 (40 câu) = 15 phút (tối đa 22s/câu) · Part 6 (12 câu) = 7 phút · Part 7 (48 câu) = 53 phút",
+          "Quy tắc 20 giây: Câu Part 5 nào quá 20 giây chưa ra → khoanh đáp án nghi ngờ nhất rồi đi tiếp, cứu trọn 48 câu Part 7",
+          "Listening 45p: Tận dụng lúc máy đọc hướng dẫn Part 1–2–3–4 để lướt trước 3 câu hỏi đầu của Part 3 & 4",
+          "Tô phiếu trả lời: Part 1–2 tô liền sau mỗi câu; Part 3–4 dùng 3 ngón tay chỉ 3 đáp án rồi tô 1 lượt sau khi hết đoạn"
+        ],
+        trap: "Sai lầm chết người: Dành 30 phút sa lầy vào 40 câu Part 5 → thiếu giờ ở Part 7 phải khoanh lụi 15–20 câu cuối vốn rất dễ tìm từ khóa!",
+        example: {
+          question: "Trong bài thi chuẩn TDC (75 phút Reading, 40 câu Part 5), bạn nên dành tối đa bao nhiêu phút cho Part 5?",
+          options: ["A. 15 phút", "B. 35 phút", "C. 50 phút", "D. 5 phút"],
+          answer: "A. 15 phút",
+          explain: "40 câu Part 5 × ~22 giây ≈ 15 phút là mốc vàng để còn đủ 7 phút cho Part 6 và 53 phút cho 48 câu Part 7."
+        }
+      },
+      {
+        id: "ha-articles-uncountable",
+        partGroup: "part-5-6",
+        partLabel: "Part 5–6",
+        title: "Mạo từ A/An/The, Danh từ Không đếm được & Danh từ ghép (N+N)",
+        tag: "🔥 Hay bẫy Part 5 TDC",
+        whatItIs: "Các câu Part 5 bẫy thêm '-s' vào danh từ không đếm được, bẫy chọn a/an/the, hoặc bẫy điền Danh từ đứng trước Danh từ (N+N).",
+        whereUsed: [
+          "a + phụ âm (a university /juː/, a European) · an + nguyên âm âm đọc (an hour /aʊ/, an honest, an MBA)",
+          "Danh từ KHÔNG đếm được: KHÔNG dùng a/an, KHÔNG thêm -s, luôn chia động từ số ít",
+          "Danh từ ghép (N + N): danh từ đứng trước đóng vai trò bổ nghĩa cho danh từ sau (luôn ở dạng số ít: safety regulations, customer feedback)"
+        ],
+        pairings: [
+          "Bộ N không đếm được hay thi nhất: equipment, information, advice, furniture, luggage, merchandise, access, funding, feedback, staff, research",
+          "Danh từ có đuôi -s nhưng chia SỐ ÍT: news, economics, mathematics, politics, series",
+          "Cụm N + N kinh điển TOEIC: safety regulations, customer satisfaction, product launch, training program, maintenance schedule, budget report",
+          "The + danh từ đã xác định / duy nhất / có 'of...' phía sau (the quality of the service)"
+        ],
+        trap: "Đừng chọn 'equipments / informations / advices' — những từ này KHÔNG BAO GIỜ có '-s'! Và trước 'hour / honest' phải dùng 'an', trước 'university / uniform' dùng 'a'.",
+        example: {
+          question: "The warehouse ordered new safety ______ for all assembly line workers.",
+          options: ["A. equip", "B. equipment", "C. equipments", "D. equipped"],
+          answer: "B. equipment",
+          explain: "'equipment' (thiết bị) là danh từ không đếm được → không thêm '-s', loại C; cần danh từ sau 'new safety' → chọn B."
+        }
       }
     ]
   },
@@ -539,6 +590,92 @@ export const TRICK_TIERS = [
           answer: "B. Meals are provided free of charge.",
           explain: "'complimentary' là từ paraphrase kinh điển của 'free / free of charge' (miễn phí)."
         }
+      },
+      {
+        id: "trung-part1-action-vocab",
+        partGroup: "part-1-2",
+        partLabel: "Part 1 (10 câu TDC)",
+        title: "Part 1 — Bộ Động từ hành động & Vị trí mô tả tranh TDC",
+        tag: "📷 Ăn chắc 8/10 Part 1",
+        whatItIs: "Trong đề TDC có tới 10 câu Part 1 (nhiều hơn TOEIC mới 4 câu). Nắm chắc 15 cụm động từ hành động + vị trí là ăn gần trọn điểm.",
+        whereUsed: [
+          "Tranh có người: tập trung hành động tay/mắt/tư thế (holding, reaching for, leaning against, examining, arranging)",
+          "Tranh đồ vật/phong cảnh: tập trung vị trí & trạng thái (stacked, lined up, parked along, surrounded by, overlooking)"
+        ],
+        pairings: [
+          "leaning against (dựa vào) · reaching for (với lấy) · holding (đang cầm) · carrying (đang mang/vác)",
+          "arranging / organizing (đang sắp xếp) · examining / inspecting (đang kiểm tra kỹ) · pointing at (chỉ vào)",
+          "standing beside / facing (đứng cạnh / quay mặt về) · strolling along (đi dạo dọc theo)",
+          "stacked / piled up (xếp chồng) · surrounded by (được bao quanh bởi) · lined up in rows (xếp thành hàng)"
+        ],
+        trap: "Phân biệt 'wearing' (đang mặc sẵn trên người — trạng thái) với 'putting on' (đang xỏ tay mặc vào — hành động đang diễn ra)!",
+        example: {
+          question: "Tranh: Một người đàn ông đang với tay lấy cuốn sách trên kệ cao. Câu nào mô tả đúng nhất?",
+          options: [
+            "A. He is reaching for a book on a shelf.",
+            "B. He is leaning against a bookshelf.",
+            "C. Books are being thrown on the floor.",
+            "D. He is writing in a notebook."
+          ],
+          answer: "A. He is reaching for a book on a shelf.",
+          explain: "'reaching for' = đang với tay lấy; 'leaning against' là đang dựa vào."
+        }
+      },
+      {
+        id: "trung-part2-statement-choice",
+        partGroup: "part-1-2",
+        partLabel: "Part 2 (30 câu TDC)",
+        title: "Part 2 — Câu Trần thuật, Lựa chọn (A or B), Đuôi & Đề nghị",
+        tag: "🎧 Ăn chắc 20/30 Part 2",
+        whatItIs: "Ngoài câu WH, Part 2 (30 câu TDC) ra rất nhiều câu kể (Statement), câu chọn A or B, câu hỏi đuôi (Tag) và lời đề nghị (Would you like / Why don't we).",
+        whereUsed: [
+          "Câu lựa chọn (A or B): 'Would you prefer coffee or tea?' → KHÔNG trả lời Yes/No! Chọn A, B, 'Either is fine', hoặc 'Neither'",
+          "Câu trần thuật (Statement): 'The printer is out of paper.' → Đáp án là hành động xử lý ('I'll get some more'), đồng cảm, hoặc hỏi lại",
+          "Câu hỏi đuôi & phủ định ('You sent the file, didn't you?' / 'Didn't you call him?'): Nghe như câu Yes/No bình thường, chỉ cần chốt sự thật Có hay Không!"
+        ],
+        pairings: [
+          "A or B? → 'Either one works' / 'Neither, thanks' / chọn 1 trong 2 / đưa lựa chọn thứ 3",
+          "Why don't we / Shall we / How about...? (Đề nghị) → 'That sounds great' / 'Sure, let's do that' / 'I'm afraid I'm busy'",
+          "Statement về sự cố ('The room is too cold') → Giải pháp ('I'll turn up the heat')",
+          "Tag / Negative question → Bỏ qua 'not/didn't', chỉ trả lời Yes (nếu đúng làm) hoặc No (nếu không làm)"
+        ],
+        trap: "Bẫy câu hỏi 'A or B' có đáp án bắt đầu bằng 'Yes' hoặc 'No' → 99% là SAI! Chỉ trừ trường hợp câu hỏi có nghĩa 'Do you want [A or B]?' nhưng TOEIC cực hiếm.",
+        example: {
+          question: "Nghe: 'Should we ship the order by express courier or regular mail?'",
+          options: [
+            "A. Yes, it arrived yesterday.",
+            "B. Express courier would be safer.",
+            "C. At the post office."
+          ],
+          answer: "B. Express courier would be safer.",
+          explain: "Câu hỏi lựa chọn 'A or B' → loại ngay A (Yes) và C (địa điểm); chọn B vì chọn 1 trong 2 phương án."
+        }
+      },
+      {
+        id: "trung-conjunctive-adverbs-linking",
+        partGroup: "part-5-6",
+        partLabel: "Part 5–6",
+        title: "Trạng từ nối (However/Therefore) & Động từ nối + O + Adj",
+        tag: "⚡ Bẫy dấu câu & Adj",
+        whatItIs: "Hai bẫy kinh điển của 40 câu Part 5: nhầm Trạng từ nối với Liên từ, và nhầm điền Adv (-ly) sau động từ nối / cấu trúc 'make/find/keep + O + Adj'.",
+        whereUsed: [
+          "Trạng từ nối đứng sau dấu chấm (.) hoặc chấm phẩy (;) và CÓ DẤU PHẨY (,) ngay sau: 'S + V; however, S + V'",
+          "Động từ nối (Linking Verbs): be, become, remain, seem, appear, feel, look, sound, stay, prove + TÍNH TỪ (Adj)",
+          "Cấu trúc 5 động từ vàng: make / find / keep / leave / consider + Tân ngữ (O) + TÍNH TỪ (Adj)"
+        ],
+        pairings: [
+          "Trạng từ nối tương phản: However, / Nevertheless, / Nonetheless, / Otherwise, (= nếu không thì)",
+          "Trạng từ nối kết quả & bổ sung: Therefore, / Consequently, / Thus, / Furthermore, / Moreover, / Meanwhile,",
+          "remain competitive · become profitable · seem confident · prove effective (đều + Adj, KHÔNG + Adv!)",
+          "make the process easier · find the manual useful · keep the workspace clean · consider the offer reasonable"
+        ],
+        trap: "Thấy 'remain _____' hoặc 'find the software _____' đừng phản xạ chọn đuôi '-ly'! Đây là chỗ bắt buộc điền TÍNH TỪ.",
+        example: {
+          question: "Many new employees found the updated onboarding guide extremely ______.",
+          options: ["A. help", "B. helpful", "C. helpfully", "D. helpfulness"],
+          answer: "B. helpful",
+          explain: "Cấu trúc 'find + O (the updated onboarding guide) + Adj' → chọn Tính từ B (helpful). 'extremely' chỉ là trạng từ bổ nghĩa thêm cho tính từ đó."
+        }
       }
     ]
   },
@@ -749,6 +886,31 @@ export const TRICK_TIERS = [
           options: ["A. $100", "B. $80", "C. $20", "D. $180"],
           answer: "B. $80",
           explain: "Nối chéo 2 đoạn: ngày gửi là May 10 (trước hạn May 15 ở đoạn 2) → được hưởng mức phí ưu đãi $80."
+        }
+      },
+      {
+        id: "cao-part34-change-mind-speaker",
+        partGroup: "part-3-4",
+        partLabel: "Part 3–4",
+        title: "Part 3 & 4 — Bẫy Đổi ý phút chót, Số liệu & Nhầm người nói",
+        tag: "🎧 Bẫy nghe nâng cao",
+        whatItIs: "Trong hội thoại Part 3 và bài nói Part 4, thông tin đầu tiên hay bị sửa lại ngay câu sau, hoặc câu hỏi hỏi hành động của Nữ nhưng bẫy lại lấy lời của Nam.",
+        whereUsed: [
+          "Khi nghe thấy 'actually / wait / instead / originally... now / I forgot' → thông tin ĐÚNG nằm ở vế SAU!",
+          "Khi câu hỏi ghi rõ 'What does the WOMAN offer/suggest?' hoặc 'What will the MAN do next?' → chỉ bắt đúng giọng người được hỏi!"
+        ],
+        pairings: [
+          "Tín hiệu đổi ý: 'Let's meet Tuesday... actually, I'm out then, how about Thursday?' → Đáp án là Thursday",
+          "Bẫy số giống âm: 13 (thirTEEN) vs 30 (THIRty) · 14 vs 40 · 15 vs 50 (nghe trọng âm: -teen nhấn sau, -ty nhấn đầu)",
+          "Bẫy Man vs Woman: Gạch chân giới tính trong câu hỏi khi đọc trước 3 câu hỏi để tai khóa đúng giọng",
+          "Bẫy giá gốc vs giá sau giảm / thời gian cũ vs lịch mới bị hoãn (delayed/postponed/rescheduled)"
+        ],
+        trap: "Đừng vội chọn đáp án ngay khi vừa nghe thấy 1 ngày giờ hay con số đầu tiên! Hãy nghe thêm 1 câu sau xem người nói có nói 'actually / instead' để đổi lại không.",
+        example: {
+          question: "Nam: 'I'll send the invoice today.' Nữ: 'Actually, wait until Monday after I verify the totals.' Hỏi: Khi nào hóa đơn được gửi?",
+          options: ["A. Today", "B. Monday", "C. Yesterday", "D. Next month"],
+          answer: "B. Monday",
+          explain: "Người nữ dùng từ đổi ý 'Actually, wait until Monday' → phủ định 'today', chốt đáp án B (Monday)."
         }
       }
     ]

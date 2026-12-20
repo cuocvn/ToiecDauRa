@@ -2290,3 +2290,10 @@ dialog.gongfa-dialog {
 :root[data-theme="cyber-mono"] .card {
   border: 1px solid rgba(17, 17, 17, 0.22);
 }
+
+/* Responsive Mock Exam Layout */
+@media (max-width: 820px) {
+  .mock-exam-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

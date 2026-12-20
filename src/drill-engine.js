@@ -899,6 +899,84 @@ const TRICK_DRILL_BANKS = {
     ["Báo cáo: 'Although foot traffic fell 5%, online sales surged 40%.' Suy luận về tổng doanh thu?", "Online channels drove the company's growth.", ["The store went bankrupt.", "In-store visits increased.", "The website crashed."], "Doanh số online tăng mạnh 40% bù đắp cho khách trực tiếp."],
     ["Đoạn 1 (Thông báo): 'Shuttle leaves every 30 min starting 7:00 A.M.' Đoạn 2 (Tin nhắn): 'I just missed the 8:00 shuttle!' Hỏi: Chuyến tiếp theo lúc mấy giờ?", "8:30 A.M.", ["8:15 A.M.", "9:00 A.M.", "7:30 A.M."], "Nối chéo: cách 30 phút sau 8:00 → 8:30 A.M."],
     ["Email: 'Our director is out of the country until Monday, so Mr. Wu will sign urgent forms.' Suy luận về Mr. Wu?", "He has temporary signing authority.", ["He is traveling abroad.", "He is the new CEO.", "He refuses to sign forms."], "Được ủy quyền ký giấy tờ khẩn trong lúc giám đốc đi công tác."]
+  ].map(r => makeItem(r[0], r[1], r[2], r[3])),
+
+  "ha-tdc-exam-pacing": () => [
+    ["Cấu trúc đề ôn chuẩn đầu ra TDC VOL 7 gồm bao nhiêu câu Part 5?", "40 câu", ["30 câu", "20 câu", "50 câu"], "TDC VOL 7 theo cấu trúc TOEIC cũ: Part 5 có 40 câu (nhiều hơn TOEIC hiện hành 10 câu)."],
+    ["Theo cấu trúc TDC VOL 7, Part 1 (Mô tả tranh) có bao nhiêu câu?", "10 câu", ["6 câu", "15 câu", "20 câu"], "TDC VOL 7 & VOL 9 có 10 câu Part 1 (mục tiêu ăn chắc 8/10)."],
+    ["Theo cấu trúc TDC VOL 7, Part 2 (Hỏi đáp) có bao nhiêu câu?", "30 câu", ["25 câu", "40 câu", "20 câu"], "Part 2 theo TDC VOL 7 có 30 câu (mục tiêu an toàn 20/30)."],
+    ["Tổng thời gian phần Reading (100 câu) là 75 phút. Bạn nên dành tối đa bao nhiêu phút cho 40 câu Part 5?", "Khoảng 15 phút", ["35 phút", "45 phút", "5 phút"], "40 câu × ~22 giây ≈ 15 phút để còn đủ thời gian cho Part 6 (7p) và 48 câu Part 7 (53p)."],
+    ["Nếu gặp một câu Part 5 suy nghĩ quá 20 giây vẫn chưa chắc chắn, chiến thuật tốt nhất là gì?", "Chọn phương án nghi ngờ nhất và chuyển câu ngay", ["Dừng lại nghĩ thêm 3 phút cho chắc", "Bỏ trống không tô đáp án", "Quay lại kiểm tra Part 1"], "Không bao giờ sa lầy ở Part 5 để giữ thời gian cho 48 câu Part 7 dễ tìm từ khóa hơn."],
+    ["Trong lúc băng đọc hướng dẫn (Directions) của Part 3 & 4, bạn nên làm gì?", "Đọc trước 3 câu hỏi đầu tiên và gạch chân từ khóa", ["Ngồi nghỉ nhắm mắt", "Tô lại phiếu Part 1", "Đọc trước Part 7"], "Tận dụng thời gian đọc hướng dẫn giúp bạn biết trước cần nghe thông tin gì."],
+    ["Mục tiêu luyện tập an toàn được đề xuất cho bài thi TDC 200 câu là bao nhiêu câu đúng?", "120/200 câu", ["60/200 câu", "195/200 câu", "80/200 câu"], "Mốc 120/200 tạo khoảng dự phòng vững chắc (Part 1: 8, P2: 20, P3: 14, P4: 13, P5: 30, P6: 8, P7: 27)."],
+    ["Theo cấu trúc TDC VOL 7, Part 6 và Part 7 lần lượt có bao nhiêu câu?", "12 câu Part 6 và 48 câu Part 7", ["16 câu Part 6 và 54 câu Part 7", "20 câu Part 6 và 40 câu Part 7", "10 câu Part 6 và 50 câu Part 7"], "Cấu trúc TDC VOL 7: Part 5 (40) + Part 6 (12) + Part 7 (48) = 100 câu Reading."],
+    ["Khi làm Part 3–4 (3 câu/đoạn), cách tô phiếu nào giúp tránh lỡ nhịp đoạn tiếp theo?", "Đặt ngón tay/chấm nhẹ 3 đáp án rồi tô nhanh 1 lượt khi hết đoạn", ["Tô thật tròn từng câu ngay giữa lúc băng đang đọc", "Đợi hết cả 30 câu mới nhớ lại để tô", "Bỏ qua câu 3 của mỗi đoạn"], "Đánh dấu nhanh rồi tô gọn 3 câu giúp không bỏ sót câu hỏi tiếp theo."],
+    ["Phần nào chiếm nhiều câu nhất (40 câu) và có thể tăng điểm nhanh nhất bằng công thức 5–10 giây?", "Part 5", ["Part 4", "Part 6", "Part 1"], "Part 5 có 40 câu trong đề TDC, rất nhiều câu từ loại/giới từ/đại từ giải trong 5–10 giây."]
+  ].map(r => makeItem(r[0], r[1], r[2], r[3])),
+
+  "ha-articles-uncountable": () => [
+    ["The new factory requires modern ______ to boost output.", "equipment", ["equipments", "an equipment", "equip"], "'equipment' là danh từ KHÔNG đếm được → không thêm -s, không dùng a/an."],
+    ["Ms. Tran offered very helpful ______ during the budget review.", "advice", ["advices", "an advice", "advise"], "'advice' (lời khuyên) là danh từ không đếm được → không có 'advices' hay 'an advice'."],
+    ["Please allow at least ______ hour to complete the security check.", "an", ["a", "many", "few"], "'hour' có âm 'h' câm, đọc bắt đầu bằng nguyên âm /aʊ/ → dùng 'an'."],
+    ["He graduated from ______ university in Ho Chi Minh City.", "a", ["an", "few", "several"], "'university' đọc bắt đầu bằng phụ âm /juː/ → dùng 'a', không dùng 'an'."],
+    ["All technicians must follow the new ______ regulations strictly.", "safety", ["safely", "safe", "safest"], "Cụm danh từ ghép (N + N) kinh điển TOEIC: 'safety regulations' (quy định an toàn)."],
+    ["The latest economic ______ from headquarters is very encouraging.", "news", ["new", "newses", "a news"], "'news' là danh từ không đếm được luôn có đuôi -s và chia động từ số ít ('is')."],
+    ["We received positive ______ feedback after launching the mobile app.", "customer", ["customers", "customary", "custom"], "Danh từ ghép 'customer feedback': danh từ đứng trước bổ nghĩa giữ ở dạng số ít."],
+    ["Additional ______ about the internship will be posted on the website.", "information", ["informations", "an information", "inform"], "'information' không đếm được → không bao giờ thêm -s."],
+    ["The hotel provides free ______ storage for guests arriving early.", "luggage", ["luggages", "a luggage", "luggaging"], "'luggage' (hành lý) là danh từ không đếm được → chọn luggage."],
+    ["______ quality of the printed brochures exceeded our expectations.", "The", ["A", "An", "Many"], "Danh từ đã được xác định bởi cụm 'of the printed brochures' → dùng mạo từ 'The'."]
+  ].map(r => makeItem(r[0], r[1], r[2], r[3])),
+
+  "trung-part1-action-vocab": () => [
+    ["Tranh: Một người phụ nữ đang với tay lấy hộp hồ sơ trên giá cao. Cụm từ đúng?", "reaching for a box", ["leaning against a box", "sitting on a box", "sweeping a box"], "'reach for' = với tay lấy."],
+    ["Tranh: Một người đàn ông đang đứng tựa lưng vào lan can. Cụm từ đúng?", "leaning against a railing", ["climbing over a railing", "painting a railing", "carrying a railing"], "'lean against' = dựa/tựa vào."],
+    ["Tranh: Nhiều chiếc thùng carton đang được xếp chồng lên nhau trong kho.", "Boxes are stacked in the warehouse.", ["Boxes are being opened by a worker.", "A worker is carrying boxes.", "Boxes are hanging from the ceiling."], "'stacked' = được xếp chồng lên nhau (mô tả trạng thái đồ vật, không có người)."],
+    ["Tranh: Một nhân viên đang kiểm tra kỹ tờ bản vẽ kỹ thuật trên bàn.", "examining a document", ["folding a document", "mailing a document", "erasing a document"], "'examine / inspect' = xem xét, kiểm tra kỹ."],
+    ["Tranh: Nhiều chiếc ghế xếp ngay ngắn thành hàng trong hội trường.", "Chairs are lined up in rows.", ["Chairs are being repaired.", "People are moving chairs.", "Chairs are piled in a corner."], "'lined up in rows' = xếp thành hàng ngay ngắn."],
+    ["Tranh: Tòa nhà được bao quanh bởi rất nhiều cây xanh.", "The building is surrounded by trees.", ["Trees are being planted now.", "People are climbing trees.", "Leaves are being swept."], "'surrounded by' = được bao quanh bởi."],
+    ["Tranh: Người bán hàng đang sắp xếp hoa quả lên quầy trưng bày.", "arranging fruit on a display", ["eating fruit at a table", "weighing boxes on a scale", "washing the floor"], "'arrange' = sắp xếp, bày biện."],
+    ["Tranh: Một người đang mặc sẵn áo khoác (không phải đang xỏ tay mặc vào). Dùng từ nào?", "He is wearing a jacket.", ["He is putting on a jacket.", "He is taking off a jacket.", "He is hanging a jacket."], "'wearing' chỉ trạng thái đang mặc sẵn; 'putting on' là hành động đang xỏ vào."],
+    ["Tranh: Hai đồng nghiệp đang ngồi đối diện nhau qua bàn họp.", "facing each other across a table", ["walking away from a table", "standing behind a curtain", "carrying a table"], "'facing each other' = ngồi/đứng đối diện nhau."],
+    ["Tranh: Một chiếc xe đạp đang được dựng dựa vào bức tường gạch.", "A bicycle is leaning against a brick wall.", ["A man is riding a bicycle.", "A bicycle is being repaired.", "Bicycles are parked on a bridge."], "'leaning against' dùng được cho cả người lẫn đồ vật dựng tựa vào tường."]
+  ].map(r => makeItem(r[0], r[1], r[2], r[3])),
+
+  "trung-part2-statement-choice": () => [
+    ["Nghe (A or B): 'Would you like to sit indoors or on the patio?'", "On the patio, please.", ["Yes, I sat there.", "At two o'clock."], "Câu hỏi lựa chọn 'A or B' → loại Yes/No và thời gian, chọn 1 trong 2 phương án."],
+    ["Nghe (Statement): 'The air conditioner in Room 302 isn't working.'", "I'll call maintenance right away.", ["Yes, it works well.", "No, Room 302 is big."], "Câu trần thuật nêu sự cố → phản hồi hợp lý nhất là hành động xử lý sự cố."],
+    ["Nghe (Tag): 'You reserved the projector for the workshop, didn't you?'", "Yes, I booked it this morning.", ["In the main hall.", "By express mail."], "Câu hỏi đuôi xử lý như câu Yes/No bình thường."],
+    ["Nghe (Suggestion): 'Why don't we review the slides before lunch?'", "That's a great idea.", ["Because I ate lunch.", "Next to the lobby."], "'Why don't we...?' là lời đề nghị (không phải hỏi lý do!) → loại đáp án 'Because...'."],
+    ["Nghe (A or B): 'Should I email the contract or hand-deliver it?'", "Either way is fine with me.", ["Yes, I signed it.", "For three weeks."], "Câu hỏi lựa chọn rất hay có đáp án 'Either is fine' (cách nào cũng được)."],
+    ["Nghe (Statement): 'I'm running ten minutes late for the client meeting.'", "Thanks for letting me know.", ["It's ten dollars.", "He ran a marathon."], "Câu kể thông báo đi trễ → đáp án cảm ơn đã báo trước; loại bẫy lặp từ 'ten / ran'."],
+    ["Nghe (Negative): 'Didn't Mr. Park already approve the travel budget?'", "No, he's still reviewing it.", ["At the airport.", "The travel agency."], "Câu hỏi phủ định trả lời thẳng sự thật: No, ông ấy vẫn đang xem xét."],
+    ["Nghe (Suggestion): 'How about moving the desk closer to the window?'", "Sure, I'll help you lift it.", ["About two meters wide.", "Yes, the window is open."], "'How about + V-ing' là lời đề nghị → chọn đáp án đồng ý kèm hành động hỗ trợ."],
+    ["Nghe (Statement): 'We've sold out of the medium-sized jackets.'", "Let me check the warehouse inventory.", ["Yes, I bought a medium.", "The jacket is blue."], "Câu kể báo hết hàng → phản hồi kiểm tra kho là tự nhiên và sát ngữ cảnh nhất."],
+    ["Nghe (A or B): 'Did you take the train or drive to the conference?'", "Neither — I flew here.", ["Yes, the train was fast.", "In the conference room."], "Câu hỏi A or B có thể trả lời 'Neither' kèm phương án thứ 3."]
+  ].map(r => makeItem(r[0], r[1], r[2], r[3])),
+
+  "trung-conjunctive-adverbs-linking": () => [
+    ["The deadline is tight; ______, the team is confident they will finish on time.", "however", ["although", "despite", "because"], "Có dấu chấm phẩy (;) trước và dấu phẩy (,) sau → chọn Trạng từ nối 'however', loại Liên từ 'although/because'."],
+    ["Please keep the emergency exit ______ at all times.", "clear", ["clearly", "clarity", "clearing"], "Cấu trúc 'keep + O + Adj' → chọn Tính từ 'clear'."],
+    ["Despite rising costs, the company remained ______ throughout the year.", "profitable", ["profitably", "profit", "profitability"], "'remain' là động từ nối (linking verb) → đi với Tính từ 'profitable'."],
+    ["Submit your expense receipts by Friday; ______, reimbursement will be delayed.", "otherwise", ["although", "unless", "despite"], "'otherwise' (= nếu không thì) là trạng từ nối đứng giữa dấu (;) và (,)."],
+    ["Clients found the new online booking system remarkably ______.", "convenient", ["conveniently", "convenience", "convene"], "Cấu trúc 'find + O + Adj' → chọn Tính từ 'convenient' (trạng từ 'remarkably' chỉ bổ nghĩa cho Adj)."],
+    ["Sales grew by 25% last quarter. ______, management approved a year-end bonus.", "Therefore", ["Because", "Since", "Although"], "Đứng đầu câu mới, có dấu phẩy phía sau → chọn Trạng từ nối chỉ kết quả 'Therefore'."],
+    ["The proposed schedule seems ______ for all participating departments.", "reasonable", ["reasonably", "reason", "reasoning"], "'seem' là động từ nối → phía sau cần Tính từ 'reasonable'."],
+    ["The new software will make daily inventory tracking much ______.", "easier", ["easily", "ease", "easiness"], "Cấu trúc 'make + O + Adj (so sánh hơn)' → chọn 'easier'."],
+    ["The conference venue is spacious; ______, it is only five minutes from the station.", "moreover", ["in addition to", "despite", "while"], "Sau dấu (;) và trước dấu (,) bổ sung ý → chọn Trạng từ nối 'moreover'."],
+    ["The board considers the expansion plan financially ______.", "viable", ["viably", "viability", "vying"], "Cấu trúc 'consider + O + Adj' → chọn Tính từ 'viable' (khả thi)."]
+  ].map(r => makeItem(r[0], r[1], r[2], r[3])),
+
+  "cao-part34-change-mind-speaker": () => [
+    ["Nam: 'Let's book the hall for Tuesday.' Nữ: 'Actually, the keynote speaker arrives Wednesday, so let's do Thursday.' Hỏi: Sự kiện tổ chức thứ mấy?", "Thursday", ["Tuesday", "Wednesday", "Friday"], "Bẫy đổi ý 'Actually...' → chốt thông tin cuối cùng: Thursday."],
+    ["Bài nói: 'The tour originally cost $50, but today it is discounted to $35.' Hỏi: Khách trả bao nhiêu hôm nay?", "$35", ["$50", "$15", "$85"], "Thông tin cũ ($50) bị thay thế bởi giá hiện tại sau 'but today' ($35)."],
+    ["Nam: 'I can print the flyers.' Nữ: 'I'll email the invite list.' Hỏi: What does the WOMAN offer to do?", "Send invitations by e-mail", ["Print the flyers", "Reserve the venue", "Order snacks"], "Bẫy Man vs Woman: Câu hỏi hỏi WOMAN → chọn lời của người nữ (email invite list)."],
+    ["Bài nói: 'Flight 415 to Gate 14 has been moved to Gate 40.' Hỏi: Hành khách phải đến cổng nào?", "Gate 40", ["Gate 14", "Gate 415", "Gate 4"], "Bẫy đổi cổng + số dễ nhầm âm 14 (fourTEEN) vs 40 (FORty) → Gate 40."],
+    ["Nữ: 'Should we order sandwiches?' Nam: 'Let's get pasta instead — we had sandwiches yesterday.' Hỏi: Họ sẽ đặt món gì?", "Pasta", ["Sandwiches", "Soup", "Salad"], "Từ tín hiệu đổi ý 'instead' → chọn món mới là Pasta."],
+    ["Bài nói: 'Please return forms to Room 203. Wait — Room 203 is being painted, so drop them at the front desk.' Hỏi: Nộp đơn ở đâu?", "At the front desk", ["In Room 203", "By postal mail", "In the parking lot"], "Tín hiệu sửa thông tin 'Wait — ... so' → chốt đáp án mới: front desk."],
+    ["Nam: 'I'll pick up the client from the station.' Nữ: 'Great, I'll prepare the conference room.' Hỏi: What will the MAN do next?", "Meet a visitor at the station", ["Set up the conference room", "Cancel the meeting", "Book a hotel"], "Câu hỏi hỏi MAN → khóa đúng lời người nam (pick up the client)."],
+    ["Bài nói: 'The webinar starts at 3:00 P.M., not 2:00 P.M. as printed on the old brochure.' Hỏi: Hội thảo bắt đầu lúc mấy giờ?", "3:00 P.M.", ["2:00 P.M.", "1:00 P.M.", "5:00 P.M."], "Thông tin đúng được nhấn mạnh trước 'not 2:00 P.M.' → 3:00 P.M."],
+    ["Nữ: 'I planned to take the 8:15 train, but I missed it, so I'm taking the 8:50 one.' Hỏi: Cô ấy đi chuyến lúc mấy giờ?", "8:50", ["8:15", "8:00", "9:15"], "Bẫy số 15 vs 50 + từ đổi kế hoạch 'but I missed it, so...' → 8:50."],
+    ["Nam: 'Could you review my budget draft?' Nữ: 'I'm swamped today, ask Ken instead.' Hỏi: Người nữ gợi ý gì?", "Have a colleague check the draft", ["Review it immediately", "Cancel the budget", "Submit it without review"], "Người nữ từ chối vì bận ('swamped') và chỉ sang Ken (a colleague)."]
   ].map(r => makeItem(r[0], r[1], r[2], r[3]))
 };
 

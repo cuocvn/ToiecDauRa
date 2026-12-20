@@ -31,6 +31,7 @@ import {
   DARK_THEME_SET
 } from "./cozy-experience.js";
 import { createCloudSync } from "./cloud-sync.js";
+import { createTdcViews } from "./tdc-views.js";
 
 const store = createStore();
 const gongfa = createGongfaStore();
@@ -38,6 +39,7 @@ const router = createRouter();
 const sound = createSoundManager(store);
 let cozy = null;
 let cloudSync = null;
+let tdcViews = null;
 
 const appRoot = document.getElementById("app-root");
 const soundSwitch = document.getElementById("global-sound-switch");
@@ -2770,6 +2772,10 @@ function renderCurrentRoute() {
     renderOriginalView(route);
   } else if (route.view === "variants") {
     renderVariantsView(route);
+  } else if (route.view === "mock") {
+    tdcViews?.renderMockView();
+  } else if (route.view === "vocab") {
+    tdcViews?.renderVocabView();
   } else if (route.view === "tricks") {
     renderTricksView(route);
   } else if (route.view === "formulas") {
@@ -2786,6 +2792,16 @@ async function init() {
   cozy = createCozyExperience({
     store,
     onThemeChange: (next) => applyTheme(next)
+  });
+  tdcViews = createTdcViews({
+    appRoot,
+    store,
+    createSubmissionKey,
+    getEligibleOriginals: () => eligibleOriginals,
+    getPassageMap: () => passageMap,
+    onSoundCorrect: () => sound.playCorrect(),
+    onSoundWrong: () => sound.playWrong(),
+    onMascotEvent: (evt) => cozy?.triggerMascotEvent?.(evt)
   });
   applyTheme(store.getTheme());
   if (themeToggleBtn) {
